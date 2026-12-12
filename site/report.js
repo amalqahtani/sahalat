@@ -3,6 +3,10 @@
 'use strict';
 var API='/api/report';
 var last=null; // السؤال المُبلَّغ عنه: {q, opts, ans, chosen}
+/* English pages (KAUST in English) show this widget in English; the page language is read each time */
+function EN(){ return document.documentElement.lang==='en'; }
+function T(ar,en){ return EN()?en:ar; }
+function dirAttr(){ scrim.setAttribute('dir',EN()?'ltr':'rtl'); scrim.setAttribute('lang',EN()?'en':'ar'); }
 
 function txt(h){ var d=document.createElement('div'); d.innerHTML=String(h==null?'':h);
   [].forEach.call(d.querySelectorAll('.fr'),function(f){ if(f.children.length===2) f.textContent='('+f.children[0].textContent+'/'+f.children[1].textContent+')'; });
@@ -55,7 +59,7 @@ function decorate(){
     sec.querySelector('button').onclick=function(){ openFeedback(); }; story.parentNode.insertBefore(sec,story.nextSibling); }
   [].forEach.call(document.querySelectorAll('#main .qa'),function(qa){
     if(!qa.querySelector('.q')||qa.querySelector('.rp-q')) return;
-    var w=document.createElement('div'); w.className='rp-q'; w.innerHTML='<button type="button">⚑ في هذا السؤال خطأ؟</button>';
+    var w=document.createElement('div'); w.className='rp-q'; w.innerHTML='<button type="button">'+T('⚑ في هذا السؤال خطأ؟','⚑ Is there a mistake in this question?')+'</button>';
     w.firstChild.onclick=function(){ last=grab(qa); open('question'); }; qa.appendChild(w);
   });
 }
@@ -67,11 +71,12 @@ decorate();
 function addBarButton(){
   var tools=document.querySelector('.bar .tools'); if(!tools||document.getElementById('rp-open')) return;
   var b=document.createElement('button'); b.type='button'; b.id='rp-open'; b.textContent='⚑';
-  b.title='بلّغ عن مشكلة'; b.setAttribute('aria-label','بلّغ عن مشكلة');
   b.onclick=function(){ open('page'); };
-  tools.insertBefore(b,tools.firstChild);
+  tools.insertBefore(b,tools.firstChild); barTitle();
 }
+function barTitle(){ var b=document.getElementById('rp-open'); if(!b) return; b.title=T('بلّغ عن مشكلة','Report a problem'); b.setAttribute('aria-label',b.title); }
 addBarButton();
+window.addEventListener('sahalat:route',barTitle);
 
 /* ---------- سياق الصفحة ---------- */
 function context(withQ){
@@ -83,24 +88,24 @@ function context(withQ){
 function esc(s){ return String(s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];}); }
 
 /* ---------- النافذة ---------- */
-var KINDS=[['answer','إجابة خاطئة'],['text','خطأ في الشرح أو الإملاء'],['bug','شيء في الموقع لا يعمل'],['other','أخرى']];
+var KINDS=[['answer','إجابة خاطئة','Wrong answer'],['text','خطأ في الشرح أو الإملاء','Mistake in the explanation or spelling'],['bug','شيء في الموقع لا يعمل','Something on the site does not work'],['other','أخرى','Other']];
 var scrim=null;
 
 /* ---------- «شاركنا ملاحظتك»: نموذج ملاحظات عامة ---------- */
-var ROLES=[['student','طالب أو طالبة'],['parent','ولي أمر'],['teacher','معلم أو معلمة'],['other','غير ذلك']];
+var ROLES=[['student','طالب أو طالبة','Student'],['parent','ولي أمر','Parent'],['teacher','معلم أو معلمة','Teacher'],['other','غير ذلك','Other']];
 function openFeedback(){
   var c=context(false);
   if(!scrim){ scrim=document.createElement('div'); scrim.id='rp'; scrim.className='scrim'; scrim.hidden=true; document.body.appendChild(scrim); }
-  scrim.setAttribute('dir','rtl'); scrim.setAttribute('lang','ar');
+  dirAttr(); var OPT='<span style="font-weight:400;color:var(--text-3)">'+T('(اختياري)','(optional)')+'</span>';
   scrim.innerHTML='<form class="sheet" role="dialog" aria-modal="true" aria-labelledby="rp-t" novalidate>'+
-   '<h2 id="rp-t">شاركنا ملاحظتك</h2><p style="margin:0 0 14px;color:var(--text-2)">رأيك يهمنا: وش عجبك في سهالات؟ وش تتمنى نضيف أو نحسّن؟</p>'+
-   '<fieldset class="stars" aria-label="تقييمك لسهالات"><legend>تقييمك لسهالات <span style="font-weight:400;color:var(--text-3)">(اختياري)</span></legend>'+
-     [1,2,3,4,5].map(function(n){ return '<label title="'+n+' من 5"><input type="radio" name="rating" value="'+n+'"><span>★</span></label>'; }).join('')+'</fieldset>'+
-   '<fieldset><legend>مين أنت؟ <span style="font-weight:400;color:var(--text-3)">(اختياري)</span></legend>'+ROLES.map(function(r){ return '<label><input type="radio" name="role" value="'+r[0]+'"> '+r[1]+'</label>'; }).join('')+'</fieldset>'+
-   '<label class="f" for="rp-d">ملاحظتك</label><textarea id="rp-d" name="desc" maxlength="2000" placeholder="اكتب ملاحظتك أو اقتراحك أو حتى كلمة تشجيع…"></textarea>'+
-   '<label class="f" for="rp-c" style="margin-top:10px">وسيلة تواصل <span style="font-weight:400;color:var(--text-3)">(اختياري)</span></label><input type="text" id="rp-c" name="contact" maxlength="200" autocomplete="email" placeholder="بريد أو رقم، إذا ودّك نرد عليك">'+
+   T('<h2 id="rp-t">شاركنا ملاحظتك</h2><p style="margin:0 0 14px;color:var(--text-2)">رأيك يهمنا: وش عجبك في سهالات؟ وش تتمنى نضيف أو نحسّن؟</p>','<h2 id="rp-t">Share your feedback</h2><p style="margin:0 0 14px;color:var(--text-2)">Your opinion matters to us. What do you like about Sahalat? What would you like us to add or improve?</p>')+
+   '<fieldset class="stars" aria-label="'+T('تقييمك لسهالات','Your rating of Sahalat')+'"><legend>'+T('تقييمك لسهالات','Your rating of Sahalat')+' '+OPT+'</legend>'+
+     [1,2,3,4,5].map(function(n){ return '<label title="'+n+T(' من 5',' out of 5')+'"><input type="radio" name="rating" value="'+n+'"><span>★</span></label>'; }).join('')+'</fieldset>'+
+   '<fieldset><legend>'+T('مين أنت؟','Who are you?')+' '+OPT+'</legend>'+ROLES.map(function(r){ return '<label><input type="radio" name="role" value="'+r[0]+'"> '+(EN()?r[2]:r[1])+'</label>'; }).join('')+'</fieldset>'+
+   '<label class="f" for="rp-d">'+T('ملاحظتك','Your feedback')+'</label><textarea id="rp-d" name="desc" maxlength="2000" placeholder="'+T('اكتب ملاحظتك أو اقتراحك أو حتى كلمة تشجيع…','Write your feedback, a suggestion, or even a word of encouragement…')+'"></textarea>'+
+   '<label class="f" for="rp-c" style="margin-top:10px">'+T('وسيلة تواصل','Contact')+' '+OPT+'</label><input type="text" id="rp-c" name="contact" maxlength="200" autocomplete="email" placeholder="'+T('بريد أو رقم، إذا ودّك نرد عليك','Email or phone number, if you would like a reply')+'">'+
    '<div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>'+
-   '<div class="row" style="margin-top:14px"><button type="submit" class="primary">إرسال الملاحظة</button><button type="button" id="rp-x">إلغاء</button></div><p class="msg" role="status"></p></form>';
+   '<div class="row" style="margin-top:14px"><button type="submit" class="primary">'+T('إرسال الملاحظة','Send feedback')+'</button><button type="button" id="rp-x">'+T('إلغاء','Cancel')+'</button></div><p class="msg" role="status"></p></form>';
   var f=scrim.querySelector('form'), msg=f.querySelector('.msg');
   var st=[].slice.call(f.querySelectorAll('.stars input'));
   var paint=function(){ var v=+((f.querySelector('.stars input:checked')||{}).value||0); st.forEach(function(x){ x.parentNode.classList.toggle('on',+x.value<=v); }); };
@@ -108,9 +113,9 @@ function openFeedback(){
   show(f,function(close){
     f.onsubmit=function(e){ e.preventDefault();
       var d=f.desc.value.trim(), r=(f.querySelector('input[name=rating]:checked')||{}).value||'';
-      if(d.length<2&&!r){ msg.className='msg no'; msg.textContent='اكتب ملاحظتك أو اختر تقييمًا لو سمحت.'; f.desc.focus(); return; }
+      if(d.length<2&&!r){ msg.className='msg no'; msg.textContent=T('اكتب ملاحظتك أو اختر تقييمًا لو سمحت.','Please write your feedback or choose a rating.'); f.desc.focus(); return; }
       send(f,msg,{kind:'feedback', desc:d, rating:+r||0, role:(f.querySelector('input[name=role]:checked')||{}).value||'', contact:f.contact.value.trim(), website:f.website.value, ctx:c},
-        '<h2>وصلتنا ملاحظتك، شكرًا لك</h2><p>نقرأ كل ملاحظة، وهي اللي تخلي سهالات أحسن للجميع.</p>',close);
+        T('<h2>وصلتنا ملاحظتك، شكرًا لك</h2><p>نقرأ كل ملاحظة، وهي اللي تخلي سهالات أحسن للجميع.</p>','<h2>We received your feedback. Thank you!</h2><p>We read every message, and it is what makes Sahalat better for everyone.</p>'),close);
     };
   });
 }
@@ -125,13 +130,13 @@ function show(f,wire){
   wire(close);
 }
 function send(f,msg,data,okHTML,close){
-  var btn=f.querySelector('button[type=submit]'); btn.disabled=true; msg.className='msg'; msg.textContent='جارٍ الإرسال…';
+  var btn=f.querySelector('button[type=submit]'); btn.disabled=true; msg.className='msg'; msg.textContent=T('جارٍ الإرسال…','Sending…');
   fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){
     if(!r.ok) throw new Error(r.status);
-    f.innerHTML='<div class="rp-done"><span class="mark big">✓</span>'+okHTML+'<div class="row" style="justify-content:center"><button type="button" class="primary" id="rp-ok">تم</button></div></div>';
+    f.innerHTML='<div class="rp-done"><span class="mark big">✓</span>'+okHTML+'<div class="row" style="justify-content:center"><button type="button" class="primary" id="rp-ok">'+T('تم','Done')+'</button></div></div>';
     f.querySelector('#rp-ok').onclick=close; f.querySelector('#rp-ok').focus();
   }).catch(function(err){ btn.disabled=false; msg.className='msg no';
-    msg.textContent=(String(err.message)==='429')?'وصلنا منك رسائل كثيرة قبل قليل، جرّب بعد دقائق.':'تعذّر الإرسال الآن، تأكد من الاتصال وحاول مرة ثانية.'; });
+    msg.textContent=(String(err.message)==='429')?T('وصلنا منك رسائل كثيرة قبل قليل، جرّب بعد دقائق.','We received many messages from you just now. Please try again in a few minutes.'):T('تعذّر الإرسال الآن، تأكد من الاتصال وحاول مرة ثانية.','Sending failed. Check your connection and try again.'); });
 }
 
 function open(mode){
@@ -139,25 +144,25 @@ function open(mode){
   var withQ=(mode==='question')&&last;
   var c=context(withQ);
   if(!scrim){ scrim=document.createElement('div'); scrim.id='rp'; scrim.className='scrim'; scrim.hidden=true; document.body.appendChild(scrim); }
-  scrim.setAttribute('dir','rtl'); scrim.setAttribute('lang','ar');
+  dirAttr();
   scrim.innerHTML='<form class="sheet" role="dialog" aria-modal="true" aria-labelledby="rp-t" novalidate>'+
-   '<h2 id="rp-t">بلّغ عن مشكلة</h2><p style="margin:0;color:var(--text-2)">شكرًا لك، ملاحظتك تساعدنا نحسّن سهالات للجميع. عندك رأي أو اقتراح عام؟ <a href="#" id="rp-fb">شاركنا ملاحظتك</a></p>'+
-   '<div class="ctx"><b>الصفحة:</b> '+esc([c.where,c.page].filter(Boolean).join(' · ')||'الرئيسية')+
-     (c.question?'<br><b>السؤال:</b> '+esc(c.question)+(c.correct?'<br><b>الإجابة المعتمدة:</b> '+esc(c.correct):''):'')+'</div>'+
-   '<fieldset><legend>نوع المشكلة</legend>'+KINDS.map(function(k,i){ return '<label><input type="radio" name="kind" value="'+k[0]+'"'+((withQ?i===0:i===2)?' checked':'')+'> '+k[1]+'</label>'; }).join('')+'</fieldset>'+
-   '<label class="f" for="rp-d">وش المشكلة؟</label><textarea id="rp-d" name="desc" maxlength="2000" placeholder="اكتب باختصار ما لاحظته، مثلًا: الإجابة الصحيحة هي كذا لأن…"></textarea>'+
-   '<label class="f" for="rp-c" style="margin-top:10px">وسيلة تواصل <span style="font-weight:400;color:var(--text-3)">(اختياري)</span></label><input type="text" id="rp-c" name="contact" maxlength="200" autocomplete="email" placeholder="بريد أو رقم، إذا ودّك نرد عليك">'+
-   '<p class="hint">يُرسل مع البلاغ تلقائيًا: اسم الدرس والسؤال الظاهر ونوع الجهاز، ولا نجمع أي بيانات شخصية أخرى.</p>'+
+   T('<h2 id="rp-t">بلّغ عن مشكلة</h2><p style="margin:0;color:var(--text-2)">شكرًا لك، ملاحظتك تساعدنا نحسّن سهالات للجميع. عندك رأي أو اقتراح عام؟ <a href="#" id="rp-fb">شاركنا ملاحظتك</a></p>','<h2 id="rp-t">Report a problem</h2><p style="margin:0;color:var(--text-2)">Thank you. Your report helps us improve Sahalat for everyone. Have a general opinion or suggestion? <a href="#" id="rp-fb">Share your feedback</a></p>')+
+   '<div class="ctx"><b>'+T('الصفحة:','Page:')+'</b> '+esc([c.where,c.page].filter(Boolean).join(' · ')||T('الرئيسية','Home'))+
+     (c.question?'<br><b>'+T('السؤال:','Question:')+'</b> '+esc(c.question)+(c.correct?'<br><b>'+T('الإجابة المعتمدة:','Answer given by the site:')+'</b> '+esc(c.correct):''):'')+'</div>'+
+   '<fieldset><legend>'+T('نوع المشكلة','Type of problem')+'</legend>'+KINDS.map(function(k,i){ return '<label><input type="radio" name="kind" value="'+k[0]+'"'+((withQ?i===0:i===2)?' checked':'')+'> '+(EN()?k[2]:k[1])+'</label>'; }).join('')+'</fieldset>'+
+   '<label class="f" for="rp-d">'+T('وش المشكلة؟','What is the problem?')+'</label><textarea id="rp-d" name="desc" maxlength="2000" placeholder="'+T('اكتب باختصار ما لاحظته، مثلًا: الإجابة الصحيحة هي كذا لأن…','Briefly describe what you noticed, for example: the correct answer is … because …')+'"></textarea>'+
+   '<label class="f" for="rp-c" style="margin-top:10px">'+T('وسيلة تواصل','Contact')+' <span style="font-weight:400;color:var(--text-3)">'+T('(اختياري)','(optional)')+'</span></label><input type="text" id="rp-c" name="contact" maxlength="200" autocomplete="email" placeholder="'+T('بريد أو رقم، إذا ودّك نرد عليك','Email or phone number, if you would like a reply')+'">'+
+   '<p class="hint">'+T('يُرسل مع البلاغ تلقائيًا: اسم الدرس والسؤال الظاهر ونوع الجهاز، ولا نجمع أي بيانات شخصية أخرى.','Sent automatically with the report: the lesson name, the question on screen and your device type. We collect no other personal data.')+'</p>'+
    '<div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>'+
-   '<div class="row"><button type="submit" class="primary">إرسال البلاغ</button><button type="button" id="rp-x">إلغاء</button></div><p class="msg" role="status"></p></form>';
+   '<div class="row"><button type="submit" class="primary">'+T('إرسال البلاغ','Send report')+'</button><button type="button" id="rp-x">'+T('إلغاء','Cancel')+'</button></div><p class="msg" role="status"></p></form>';
   var f=scrim.querySelector('form'), msg=f.querySelector('.msg');
   f.querySelector('#rp-fb').onclick=function(e){ e.preventDefault(); openFeedback(); };
   show(f,function(close){
     f.onsubmit=function(e){ e.preventDefault();
       var d=f.desc.value.trim(), kind=(f.querySelector('input[name=kind]:checked')||{}).value||'other';
-      if(d.length<3&&!(withQ&&kind==='answer')){ msg.className='msg no'; msg.textContent='اكتب وصفًا قصيرًا للمشكلة لو سمحت.'; f.desc.focus(); return; }
+      if(d.length<3&&!(withQ&&kind==='answer')){ msg.className='msg no'; msg.textContent=T('اكتب وصفًا قصيرًا للمشكلة لو سمحت.','Please write a short description of the problem.'); f.desc.focus(); return; }
       send(f,msg,{kind:kind, desc:d, contact:f.contact.value.trim(), website:f.website.value, ctx:c},
-        '<h2>وصلنا بلاغك، شكرًا لك</h2><p>سنراجعه ونصلحه بإذن الله في أقرب وقت.</p>',close);
+        T('<h2>وصلنا بلاغك، شكرًا لك</h2><p>سنراجعه ونصلحه بإذن الله في أقرب وقت.</p>','<h2>We received your report. Thank you!</h2><p>We will review it and, God willing, fix it as soon as possible.</p>'),close);
     };
   });
 }

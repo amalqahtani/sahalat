@@ -241,17 +241,27 @@ label.note{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor
 .rv .q{font-size:17px;margin-bottom:8px}
 .clock{font-variant-numeric:tabular-nums;color:var(--text-2);font-size:14px}
 .back{color:var(--accent);text-decoration:none;font-size:14px;font-weight:600}
+html[lang=en] .seq,html[lang=en] .codes,html[lang=en] .strip,html[lang=en] table.tb{direction:ltr}
+#langsw{font-weight:600}
 @media (max-width:700px){.lvls{grid-template-columns:1fr}.info dl{grid-template-columns:1fr}.info dt{margin-top:6px}}
 </style>
 </head>
 <body>
 <header class="bar" id="bar"><div class="bar-in">
   <a class="brand" href="#home"><span class="mark">م</span><h1>تدريب مقياس موهبة</h1></a>
-  <div class="tools"><a class="btn" href="../" id="tomath">سهالات</a><div class="dots" id="dots" role="group" aria-label="لون الموقع"></div><button id="theme" type="button" aria-label="تبديل الوضع النهاري والليلي">☾</button><button id="digits" type="button" title="تبديل شكل الأرقام">١٢٣ / 123</button></div>
+  <div class="tools"><a class="btn" href="../" id="tomath">سهالات</a><div class="dots" id="dots" role="group" aria-label="لون الموقع"></div><button id="theme" type="button" aria-label="تبديل الوضع النهاري والليلي">☾</button><button id="digits" type="button" title="تبديل شكل الأرقام">١٢٣ / 123</button><button id="langsw" type="button">English</button></div>
 </div></header>
 <div class="wrap"><main id="main"></main></div>
 
 <script>
+/* ================= language =================
+   The page can be shown in Arabic or English. The choice is saved in the browser (same key as the main site),
+   or comes from ?lang=en in the link. tx('عربي','English') picks the text. The switch reloads the page.
+   The English verbal section uses its own English words and passages (an Arabic analogy cannot simply be translated). */
+const EN=(()=>{ try{ const q=/[?&]lang=(ar|en)\b/.exec(location.search); if(q) localStorage.setItem('sahalat-lang',q[1]); return localStorage.getItem('sahalat-lang')==='en'; }catch(e){ return /[?&]lang=en\b/.test(location.search); } })();
+const tx=(ar,en)=>EN?en:ar, SEP=tx('، ',', '), FWD=tx('←','→');
+if(EN){ document.documentElement.lang='en'; document.documentElement.dir='ltr'; document.title='Mawhiba Test Practice · Sahalat';
+  const md=document.querySelector('meta[name=description]'); if(md) md.content='Free practice for the skills of the Mawhiba Multiple Mental Abilities Test at all three levels, with fresh questions and step-by-step solutions.'; }
 /* ================= helpers ================= */
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -260,13 +270,13 @@ const sample=(a,n)=>shuffle(a.slice()).slice(0,n);
 const N=n=>n<0?'−'+(-n):''+n;
 const x=s=>`<span class="ex">${s}</span>`;
 const pw=(b,e)=>`${b}<sup>${e}</sup>`;
-const LB=['أ','ب','ج','د'];
+const LB=tx(['أ','ب','ج','د'],['A','B','C','D']);
 function lsGet(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 function lsSet(k,v){ try{localStorage.setItem(k,v)}catch(e){} }
 let arDigits=lsGet('g8-digits')!=='en';
 const AR='٠١٢٣٤٥٦٧٨٩';
-function D(s){ if(!arDigits) return s;
-  return String(s).split(/(<[^>]+>)/).map(p=>p.startsWith('<')?p:p.replace(/(\d)\.(\d)/g,'$1٫$2').replace(/\d/g,d=>AR[d]).replace(/%/g,'٪').replace(/[٠-٩]+(?:٫[٠-٩]+)?/g,'\u200E$&\u200E')).join(''); } /* LRM around Arabic-Indic digit runs keeps equations in LTR order (same fix as the main site) */
+function D(s){ if(!arDigits||EN) return s;
+  return String(s).split(/(<[^>]+>)/).map(p=>p.startsWith('<')?p:p.replace(/(\d)\.(\d)/g,'$1٫$2').replace(/\d/g,d=>AR[d]).replace(/%/g,'٪').replace(/[٠-٩]+(?:٫[٠-٩]+)?/g,'‎$&‎')).join(''); } /* LRM around Arabic-Indic digit runs keeps equations in LTR order (same fix as the main site) */
 /* question object: {q, opts:[html], ans, steps:[html], kind} */
 function MC(q,correct,wrongs,steps,kind){
   const o=[correct]; for(const w of wrongs){ if(w!=null&&!o.includes(w)&&o.length<4) o.push(w); }
@@ -277,15 +287,16 @@ function near(ans,c=[]){ const out=[];
     if(Number.isInteger(v)&&v>=0&&v!==ans&&!out.includes(v)) out.push(v); if(out.length>=3) break; }
   return out; }
 const NUM=(q,ans,c,steps)=>MC(q,x(N(ans)),near(ans,c).map(v=>x(N(v))),steps);
-const seqHTML=(arr,qm=true)=>`<div class="seq">${arr.map(v=>`<span>${v}</span>`).join('')}${qm?'<span class="qm">؟</span>':''}</div>`;
+const seqHTML=(arr,qm=true)=>`<div class="seq">${arr.map(v=>`<span>${v}</span>`).join('')}${qm?`<span class="qm">${tx('؟','?')}</span>`:''}</div>`;
 const codesHTML=arr=>`<span class="codes">${arr.map(v=>`<b>${v}</b>`).join('')}</span>`;
-const ABC='أبتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('');
-const strip=()=>`<div class="strip" aria-label="الحروف الهجائية بالترتيب">${ABC.map((l,i)=>`<span>${l}<sub>${i+1}</sub></span>`).join('')}</div>`;
+const ABC=tx('أبتثجحخدذرزسشصضطظعغفقكلمنهوي','ABCDEFGHIJKLMNOPQRSTUVWXYZ').split(''), NL=ABC.length;
+const strip=()=>`<div class="strip" aria-label="${tx('الحروف الهجائية بالترتيب','The alphabet in order')}">${ABC.map((l,i)=>`<span>${l}<sub>${i+1}</sub></span>`).join('')}</div>`;
+const KG=tx('كجم','kg'), M=tx('م','m');
 
 /* ================= SVG figures ================= */
 function gridSVG(g,s=24){ const n=g.length,W=n*s+4; let r='';
   for(let i=0;i<n;i++)for(let j=0;j<n;j++) r+=`<rect x="${2+j*s}" y="${2+i*s}" width="${s}" height="${s}" fill="${g[i][j]?'var(--accent)':'var(--surface)'}" stroke="var(--text-3)" stroke-width="1.2"/>`;
-  return `<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="شبكة مربعات">${r}</svg>`; }
+  return `<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="${tx('شبكة مربعات','A grid of squares')}">${r}</svg>`; }
 function paperSVG(rows,cols,holes,fold,s=22){ // fold: {v:true} dashed vertical middle, {h:true} horizontal middle, {edgeR:true} dashed right edge, {edgeB:true}
   const W=cols*s+4,H=rows*s+4; let r=`<rect x="2" y="2" width="${cols*s}" height="${rows*s}" fill="var(--surface)" stroke="var(--text-3)" stroke-width="1.5"/>`;
   const dash=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>`;
@@ -294,91 +305,96 @@ function paperSVG(rows,cols,holes,fold,s=22){ // fold: {v:true} dashed vertical 
   if(fold.edgeR) r+=dash(2+cols*s,2,2+cols*s,2+rows*s);
   if(fold.edgeB) r+=dash(2,2+rows*s,2+cols*s,2+rows*s);
   for(const [i,j] of holes) r+=`<circle cx="${2+j*s+s/2}" cy="${2+i*s+s/2}" r="6" fill="var(--text)"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="ورقة مثقوبة">${r}</svg>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${tx('ورقة مثقوبة','A sheet with holes')}">${r}</svg>`; }
 function arrowSVG(a,dots=0){ let d='';
   for(let i=0;i<dots;i++) d+=`<circle cx="${45-(dots-1)*6+i*12}" cy="84" r="4" fill="var(--text-2)"/>`;
-  return `<svg viewBox="0 0 90 ${dots?96:90}" width="80" height="${dots?86:80}" role="img" aria-label="سهم"><circle cx="45" cy="45" r="40" fill="none" stroke="var(--track)" stroke-width="2"/><g transform="rotate(${a} 45 45)"><line x1="45" y1="68" x2="45" y2="20" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><polygon points="45,10 33,28 57,28" fill="var(--accent)"/></g>${d}</svg>`; }
+  return `<svg viewBox="0 0 90 ${dots?96:90}" width="80" height="${dots?86:80}" role="img" aria-label="${tx('سهم','Arrow')}"><circle cx="45" cy="45" r="40" fill="none" stroke="var(--track)" stroke-width="2"/><g transform="rotate(${a} 45 45)"><line x1="45" y1="68" x2="45" y2="20" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><polygon points="45,10 33,28 57,28" fill="var(--accent)"/></g>${d}</svg>`; }
 function polySVG(n,rot=0,sc=1,dots=0){ const r=30*sc,cx=45,cy=45; let p=[];
   for(let i=0;i<n;i++){const t=(rot-90+i*360/n)*Math.PI/180;p.push((cx+r*Math.cos(t)).toFixed(1)+','+(cy+r*Math.sin(t)).toFixed(1));}
   let d=''; for(let i=0;i<dots;i++){ const t=i*2*Math.PI/Math.max(dots,1); const rr=dots>1?9*sc:0; d+=`<circle cx="${(cx+rr*Math.cos(t)).toFixed(1)}" cy="${(cy+rr*Math.sin(t)).toFixed(1)}" r="3.2" fill="var(--text)"/>`; }
-  return `<svg viewBox="0 0 90 90" width="84" height="84" role="img" aria-label="شكل"><polygon points="${p.join(' ')}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>${d}</svg>`; }
+  return `<svg viewBox="0 0 90 90" width="84" height="84" role="img" aria-label="${tx('شكل','Shape')}"><polygon points="${p.join(' ')}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>${d}</svg>`; }
 function gearsSVG(n){ const r=22,st=48,W=n*st+16; let g='';
   for(let i=0;i<n;i++){ const cx=8+r+4+i*st; g+=`<circle cx="${cx}" cy="44" r="${r}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="7" stroke-dasharray="4.5 4.5"/><circle cx="${cx}" cy="44" r="${r-6}" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/><text x="${cx}" y="49" text-anchor="middle" font-size="15" font-weight="700">${i+1}</text>`; }
   g+=`<text x="${8+r+4}" y="14" text-anchor="middle" font-size="18" fill="var(--accent)">↻</text>`;
-  return `<svg viewBox="0 0 ${W} 76" width="${Math.min(W,340)}" role="img" aria-label="تروس متلامسة">${g}</svg>`; }
+  return `<svg viewBox="0 0 ${W} 76" width="${Math.min(W,340)}" role="img" aria-label="${tx('تروس متلامسة','Touching gears')}">${g}</svg>`; }
 function leverSVG(L,Rt,maxD,unknownL){ // L,Rt: [{w,d,label}] ; left side items drawn at left
   const W=340,c=170,sc=140/maxD; let g=`<line x1="20" y1="70" x2="320" y2="70" stroke="var(--text-2)" stroke-width="6" stroke-linecap="round"/><polygon points="${c},72 ${c-14},100 ${c+14},100" fill="var(--text-3)"/>`;
   const box=(xx,lab)=>`<rect x="${xx-17}" y="38" width="34" height="30" rx="5" fill="var(--accent)"/><text x="${xx}" y="32" text-anchor="middle" font-size="13" font-weight="700">${lab}</text>`;
-  const dl=(xx,d)=>`<line x1="${c}" y1="112" x2="${xx}" y2="112" stroke="var(--text-3)" stroke-width="1"/><text x="${(c+xx)/2}" y="128" text-anchor="middle" font-size="12">${d} م</text>`;
+  const dl=(xx,d)=>`<line x1="${c}" y1="112" x2="${xx}" y2="112" stroke="var(--text-3)" stroke-width="1"/><text x="${(c+xx)/2}" y="128" text-anchor="middle" font-size="12">${d} ${M}</text>`;
   L.forEach((o,i)=>{ const xx=c-o.d*sc; g+=box(xx,o.label)+(i===0?dl(xx,o.dl??o.d):''); });
-  Rt.forEach((o,i)=>{ const xx=c+o.d*sc; g+=box(xx,o.label)+`<text x="${xx}" y="${140+i*14}" text-anchor="middle" font-size="12">${o.dl??o.d} م</text>`; });
-  return `<svg viewBox="0 0 ${W} ${140+Rt.length*14}" width="${W}" role="img" aria-label="رافعة">${g}</svg>`; }
+  Rt.forEach((o,i)=>{ const xx=c+o.d*sc; g+=box(xx,o.label)+`<text x="${xx}" y="${140+i*14}" text-anchor="middle" font-size="12">${o.dl??o.d} ${M}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${140+Rt.length*14}" width="${W}" role="img" aria-label="${tx('رافعة','Lever')}">${g}</svg>`; }
 function netSVG(cells,labels,hi){ const s=42; let g='';
   cells.forEach(([r,c],i)=>{ g+=`<rect x="${2+c*s}" y="${2+r*s}" width="${s}" height="${s}" fill="${i===hi?'var(--accent-tint)':'var(--surface)'}" stroke="var(--accent)" stroke-width="2"/><text x="${2+c*s+s/2}" y="${2+r*s+s/2+7}" text-anchor="middle" font-size="20" font-weight="700">${labels[i]}</text>`; });
-  return `<svg viewBox="0 0 ${4*s+4} ${3*s+4}" width="${4*s+4}" role="img" aria-label="شبكة مكعب">${g}</svg>`; }
+  return `<svg viewBox="0 0 ${4*s+4} ${3*s+4}" width="${4*s+4}" role="img" aria-label="${tx('شبكة مكعب','Cube net')}">${g}</svg>`; }
 const figs=(arr)=>`<div class="figq">${arr.map(([svg,cap])=>`<figure>${svg}${cap?`<figcaption>${cap}</figcaption>`:''}</figure>`).join('')}</div>`;
 
 /* ================= Section 1: math & spatial ================= */
 function gSeq(lv){
   const T=[
-   ()=>{const a=R(1,20),d=R(2,lv>1?15:9),t=[0,1,2,3,4,5].map(i=>a+i*d);return{t,c:[t[5]+d,t[4]+d-1,t[5]+2],s:[`الفرق بين كل حدّين متتاليين ثابت ويساوي ${d}.`,`نضيف ${d} إلى آخر حد: ${x(t[4]+' + '+d+' = '+t[5])}`]}},
-   ()=>{const a=R(1,3),r=lv===1?2:pick([2,3]),t=[0,1,2,3,4,5].map(i=>a*r**i);return{t,c:[t[4]+(t[4]-t[3]),t[4]*r+r,t[4]*r-1],s:[`كل حد يساوي الحد الذي قبله مضروباً في ${r}.`,`${x(t[4]+' × '+r+' = '+t[5])}`]}},
-   ()=>{const a=R(10,30),p=R(3,9),q=R(1,p-1),t=[a];for(let i=1;i<6;i++)t.push(i%2?t[i-1]+p:t[i-1]-q);return{t,c:[t[4]-q,t[4]+p-q,t[4]+q],s:[`النمط يتناوب: نضيف ${p} ثم نطرح ${q}، وهكذا.`,`آخر خطوة كانت طرحاً، فالخطوة التالية إضافة: ${x(t[4]+' + '+p+' = '+t[5])}`]}},
-   ()=>{const a=R(1,10),d=R(1,3),t=[a];for(let i=1;i<6;i++)t.push(t[i-1]+d+i-1);return{t,c:[t[4]+d+3,t[4]+d+5,t[5]+1],s:[`الفروق بين الحدود: ${[0,1,2,3].map(i=>d+i).join('، ')}؛ كل فرق يزيد واحداً عن الذي قبله.`,`الفرق التالي ${d+4}: ${x(t[4]+' + '+(d+4)+' = '+t[5])}`]}},
+   ()=>{const a=R(1,20),d=R(2,lv>1?15:9),t=[0,1,2,3,4,5].map(i=>a+i*d);return{t,c:[t[5]+d,t[4]+d-1,t[5]+2],s:[tx(`الفرق بين كل حدّين متتاليين ثابت ويساوي ${d}.`,`The difference between any two consecutive terms is constant and equals ${d}.`),tx(`نضيف ${d} إلى آخر حد: `,`Add ${d} to the last term: `)+x(t[4]+' + '+d+' = '+t[5])]}},
+   ()=>{const a=R(1,3),r=lv===1?2:pick([2,3]),t=[0,1,2,3,4,5].map(i=>a*r**i);return{t,c:[t[4]+(t[4]-t[3]),t[4]*r+r,t[4]*r-1],s:[tx(`كل حد يساوي الحد الذي قبله مضروباً في ${r}.`,`Each term equals the term before it multiplied by ${r}.`),`${x(t[4]+' × '+r+' = '+t[5])}`]}},
+   ()=>{const a=R(10,30),p=R(3,9),q=R(1,p-1),t=[a];for(let i=1;i<6;i++)t.push(i%2?t[i-1]+p:t[i-1]-q);return{t,c:[t[4]-q,t[4]+p-q,t[4]+q],s:[tx(`النمط يتناوب: نضيف ${p} ثم نطرح ${q}، وهكذا.`,`The pattern alternates: add ${p}, then subtract ${q}, and so on.`),tx(`آخر خطوة كانت طرحاً، فالخطوة التالية إضافة: `,`The last step was a subtraction, so the next step is an addition: `)+x(t[4]+' + '+p+' = '+t[5])]}},
+   ()=>{const a=R(1,10),d=R(1,3),t=[a];for(let i=1;i<6;i++)t.push(t[i-1]+d+i-1);return{t,c:[t[4]+d+3,t[4]+d+5,t[5]+1],s:[tx(`الفروق بين الحدود: ${[0,1,2,3].map(i=>d+i).join('، ')}؛ كل فرق يزيد واحداً عن الذي قبله.`,`The differences between the terms are ${[0,1,2,3].map(i=>d+i).join(', ')}; each difference is one more than the one before it.`),tx(`الفرق التالي ${d+4}: `,`The next difference is ${d+4}: `)+x(t[4]+' + '+(d+4)+' = '+t[5])]}},
   ];
   if(lv>=2) T.push(
-   ()=>{const n=R(1,6),t=[0,1,2,3,4,5].map(i=>(n+i)**2);return{t,c:[t[4]+(t[4]-t[3]),(n+5)*2,t[5]+1],s:[`الحدود مربعات أعداد متتالية: ${x(pw(n,2))}، ${x(pw(n+1,2))}، ${x(pw(n+2,2))} ...`,`الحد التالي ${x(pw(n+5,2)+' = '+t[5])}`]}},
-   ()=>{const a=R(1,5),b=R(1,6),t=[a,b];for(let i=2;i<6;i++)t.push(t[i-1]+t[i-2]);return{t,c:[t[4]+(t[4]-t[3]),t[4]*2,t[5]+1],s:['كل حد يساوي مجموع الحدّين اللذين قبله.',`${x(t[3]+' + '+t[4]+' = '+t[5])}`]}},
-   ()=>{const cc=pick([1,-1]),a=R(2,5),t=[a];for(let i=1;i<6;i++)t.push(t[i-1]*2+cc);return{t,c:[t[4]*2,t[4]*2-cc,t[4]+(t[4]-t[3])],s:[`كل حد = (الحد الذي قبله × ٢) ${cc>0?'+':'−'} ١.`,`${x(t[4]+' × 2 '+(cc>0?'+':'−')+' 1 = '+t[5])}`]}},
-   ()=>{const a=R(1,9),d1=R(2,5),b=R(25,45),d2=-R(2,5),t=[a,b,a+d1,b+d2,a+2*d1,b+2*d2];return{t,c:[a+3*d1,b+3*d2,t[5]+1],s:[`هما متتابعتان متداخلتان. الحدود في المواقع الفردية: ${a}، ${a+d1}، ${a+2*d1} (نضيف ${d1}).`,`والحدود في المواقع الزوجية: ${b}، ${b+d2}، ... (نطرح ${-d2}).`,`المطلوب هو الحد السادس، وموقعه زوجي: ${x((b+d2)+' − '+(-d2)+' = '+t[5])}`]}});
+   ()=>{const n=R(1,6),t=[0,1,2,3,4,5].map(i=>(n+i)**2);return{t,c:[t[4]+(t[4]-t[3]),(n+5)*2,t[5]+1],s:[tx(`الحدود مربعات أعداد متتالية: ${x(pw(n,2))}، ${x(pw(n+1,2))}، ${x(pw(n+2,2))} ...`,`The terms are the squares of consecutive numbers: ${x(pw(n,2))}, ${x(pw(n+1,2))}, ${x(pw(n+2,2))} ...`),tx(`الحد التالي `,`The next term is `)+x(pw(n+5,2)+' = '+t[5])]}},
+   ()=>{const a=R(1,5),b=R(1,6),t=[a,b];for(let i=2;i<6;i++)t.push(t[i-1]+t[i-2]);return{t,c:[t[4]+(t[4]-t[3]),t[4]*2,t[5]+1],s:[tx('كل حد يساوي مجموع الحدّين اللذين قبله.','Each term equals the sum of the two terms before it.'),`${x(t[3]+' + '+t[4]+' = '+t[5])}`]}},
+   ()=>{const cc=pick([1,-1]),a=R(2,5),t=[a];for(let i=1;i<6;i++)t.push(t[i-1]*2+cc);return{t,c:[t[4]*2,t[4]*2-cc,t[4]+(t[4]-t[3])],s:[tx(`كل حد = (الحد الذي قبله × ٢) ${cc>0?'+':'−'} ١.`,`Each term = (the term before it × 2) ${cc>0?'+':'−'} 1.`),`${x(t[4]+' × 2 '+(cc>0?'+':'−')+' 1 = '+t[5])}`]}},
+   ()=>{const a=R(1,9),d1=R(2,5),b=R(25,45),d2=-R(2,5),t=[a,b,a+d1,b+d2,a+2*d1,b+2*d2];return{t,c:[a+3*d1,b+3*d2,t[5]+1],s:[tx(`هما متتابعتان متداخلتان. الحدود في المواقع الفردية: ${a}، ${a+d1}، ${a+2*d1} (نضيف ${d1}).`,`These are two sequences woven together. The terms in the odd positions are ${a}, ${a+d1}, ${a+2*d1} (add ${d1}).`),tx(`والحدود في المواقع الزوجية: ${b}، ${b+d2}، ... (نطرح ${-d2}).`,`The terms in the even positions are ${b}, ${b+d2}, ... (subtract ${-d2}).`),tx(`المطلوب هو الحد السادس، وموقعه زوجي: `,`We need the sixth term, which is in an even position: `)+x((b+d2)+' − '+(-d2)+' = '+t[5])]}});
   if(lv>=3) T.push(
-   ()=>{const n=R(1,3),t=[0,1,2,3,4,5].map(i=>(n+i)**3);return{t,c:[t[5]+1,(n+5)**2,t[4]+(t[4]-t[3])],s:[`الحدود مكعبات أعداد متتالية: ${x(pw(n,3))}، ${x(pw(n+1,3))}، ${x(pw(n+2,3))} ...`,`الحد التالي ${x(pw(n+5,3)+' = '+t[5])}`]}},
-   ()=>{const a=R(1,10),d0=R(1,4),dd=R(2,3),t=[a];for(let i=1;i<6;i++)t.push(t[i-1]+d0+(i-1)*dd);return{t,c:[t[4]+d0+3*dd-1,t[4]+d0+5*dd,t[5]+dd],s:[`الفروق الأولى: ${[0,1,2,3].map(i=>d0+i*dd).join('، ')}، وهي تزيد ${dd} في كل مرة (فروق ثانية ثابتة).`,`الفرق التالي ${d0+4*dd}: ${x(t[4]+' + '+(d0+4*dd)+' = '+t[5])}`]}},
-   ()=>{const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97],s0=R(0,15),t=P.slice(s0,s0+6);return{t,c:[t[5]+2===P[s0+6]?t[5]+4:t[5]+2,t[5]+1,t[4]+(t[4]-t[3])],s:['الحدود أعداد أولية متتالية (لا تقبل القسمة إلا على نفسها وعلى ١).',`العدد الأولي الذي يلي ${t[4]} هو ${t[5]}.`]}},
-   ()=>{const n=R(1,5),t=[0,1,2,3,4,5].map(i=>(n+i)*(n+i+1));return{t,c:[(n+5)**2,t[4]+(t[4]-t[3]),t[5]+2],s:[`كل حد = عدد × العدد الذي يليه: ${x(n+' × '+(n+1))}، ${x((n+1)+' × '+(n+2))} ...`,`الحد التالي ${x((n+5)+' × '+(n+6)+' = '+t[5])}`]}});
+   ()=>{const n=R(1,3),t=[0,1,2,3,4,5].map(i=>(n+i)**3);return{t,c:[t[5]+1,(n+5)**2,t[4]+(t[4]-t[3])],s:[tx(`الحدود مكعبات أعداد متتالية: ${x(pw(n,3))}، ${x(pw(n+1,3))}، ${x(pw(n+2,3))} ...`,`The terms are the cubes of consecutive numbers: ${x(pw(n,3))}, ${x(pw(n+1,3))}, ${x(pw(n+2,3))} ...`),tx(`الحد التالي `,`The next term is `)+x(pw(n+5,3)+' = '+t[5])]}},
+   ()=>{const a=R(1,10),d0=R(1,4),dd=R(2,3),t=[a];for(let i=1;i<6;i++)t.push(t[i-1]+d0+(i-1)*dd);return{t,c:[t[4]+d0+3*dd-1,t[4]+d0+5*dd,t[5]+dd],s:[tx(`الفروق الأولى: ${[0,1,2,3].map(i=>d0+i*dd).join('، ')}، وهي تزيد ${dd} في كل مرة (فروق ثانية ثابتة).`,`The first differences are ${[0,1,2,3].map(i=>d0+i*dd).join(', ')}, and they grow by ${dd} each time (the second differences are constant).`),tx(`الفرق التالي ${d0+4*dd}: `,`The next difference is ${d0+4*dd}: `)+x(t[4]+' + '+(d0+4*dd)+' = '+t[5])]}},
+   ()=>{const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97],s0=R(0,15),t=P.slice(s0,s0+6);return{t,c:[t[5]+2===P[s0+6]?t[5]+4:t[5]+2,t[5]+1,t[4]+(t[4]-t[3])],s:[tx('الحدود أعداد أولية متتالية (لا تقبل القسمة إلا على نفسها وعلى ١).','The terms are consecutive prime numbers (numbers divisible only by themselves and 1).'),tx(`العدد الأولي الذي يلي ${t[4]} هو ${t[5]}.`,`The prime number after ${t[4]} is ${t[5]}.`)]}},
+   ()=>{const n=R(1,5),t=[0,1,2,3,4,5].map(i=>(n+i)*(n+i+1));return{t,c:[(n+5)**2,t[4]+(t[4]-t[3]),t[5]+2],s:[tx(`كل حد = عدد × العدد الذي يليه: ${x(n+' × '+(n+1))}، ${x((n+1)+' × '+(n+2))} ...`,`Each term = a number × the number after it: ${x(n+' × '+(n+1))}, ${x((n+1)+' × '+(n+2))} ...`),tx(`الحد التالي `,`The next term is `)+x((n+5)+' × '+(n+6)+' = '+t[5])]}});
   const o=pick(T)(), t=o.t;
-  return NUM(`ما العدد التالي في المتتابعة؟ ${seqHTML(t.slice(0,5).map(v=>x(N(v))))}`,t[5],o.c,o.s);
+  return NUM(`${tx('ما العدد التالي في المتتابعة؟','What is the next number in the sequence?')} ${seqHTML(t.slice(0,5).map(v=>x(N(v))))}`,t[5],o.c,o.s);
 }
 function gMat(lv){
   const RU=[
-   {lv:1,t:'العدد الأول + العدد الثاني',f:(a,b)=>a+b,e:(a,b)=>`${a} + ${b}`,g:()=>[R(2,25),R(2,25)]},
-   {lv:1,t:'العدد الأول − العدد الثاني',f:(a,b)=>a-b,e:(a,b)=>`${a} − ${b}`,g:()=>{const a=R(12,40);return[a,R(2,a-3)]}},
-   {lv:2,t:'العدد الأول × العدد الثاني',f:(a,b)=>a*b,e:(a,b)=>`${a} × ${b}`,g:()=>[R(2,9),R(3,9)]},
-   {lv:2,t:'(العدد الأول × ٢) + العدد الثاني',f:(a,b)=>2*a+b,e:(a,b)=>`${a} × 2 + ${b}`,g:()=>[R(2,15),R(1,9)]},
-   {lv:3,t:'(العدد الأول + العدد الثاني) × ٢',f:(a,b)=>(a+b)*2,e:(a,b)=>`(${a} + ${b}) × 2`,g:()=>[R(2,12),R(2,12)]},
-   {lv:3,t:'مربع العدد الأول − العدد الثاني',f:(a,b)=>a*a-b,e:(a,b)=>`${a}² − ${b}`,g:()=>{const a=R(3,9);return[a,R(1,a*2)]}},
-   {lv:3,t:'العدد الأول × العدد الثاني − ١',f:(a,b)=>a*b-1,e:(a,b)=>`${a} × ${b} − 1`,g:()=>[R(2,9),R(2,9)]},
+   {lv:1,t:tx('العدد الأول + العدد الثاني','first number + second number'),f:(a,b)=>a+b,e:(a,b)=>`${a} + ${b}`,g:()=>[R(2,25),R(2,25)]},
+   {lv:1,t:tx('العدد الأول − العدد الثاني','first number − second number'),f:(a,b)=>a-b,e:(a,b)=>`${a} − ${b}`,g:()=>{const a=R(12,40);return[a,R(2,a-3)]}},
+   {lv:2,t:tx('العدد الأول × العدد الثاني','first number × second number'),f:(a,b)=>a*b,e:(a,b)=>`${a} × ${b}`,g:()=>[R(2,9),R(3,9)]},
+   {lv:2,t:tx('(العدد الأول × ٢) + العدد الثاني','(first number × 2) + second number'),f:(a,b)=>2*a+b,e:(a,b)=>`${a} × 2 + ${b}`,g:()=>[R(2,15),R(1,9)]},
+   {lv:3,t:tx('(العدد الأول + العدد الثاني) × ٢','(first number + second number) × 2'),f:(a,b)=>(a+b)*2,e:(a,b)=>`(${a} + ${b}) × 2`,g:()=>[R(2,12),R(2,12)]},
+   {lv:3,t:tx('مربع العدد الأول − العدد الثاني','square of the first number − second number'),f:(a,b)=>a*a-b,e:(a,b)=>`${a}² − ${b}`,g:()=>{const a=R(3,9);return[a,R(1,a*2)]}},
+   {lv:3,t:tx('العدد الأول × العدد الثاني − ١','first number × second number − 1'),f:(a,b)=>a*b-1,e:(a,b)=>`${a} × ${b} − 1`,g:()=>[R(2,9),R(2,9)]},
   ];
   const pool=RU.filter(r=>r.lv<=lv&&(lv===1||r.lv>=lv-1)), ru=pick(pool);
   let rows; do{ rows=[ru.g(),ru.g(),ru.g()]; }while(rows.some(([a,b])=>a===b));
   const vals=rows.map(([a,b])=>ru.f(a,b)), ans=vals[2], [a3,b3]=rows[2];
   const others=RU.filter(r=>r!==ru).map(r=>r.f(a3,b3));
-  const tb=`<div class="tbw"><table class="tb"><tr><th>العدد الأول</th><th>العدد الثاني</th><th>الناتج</th></tr>${rows.map(([a,b],i)=>`<tr><td>${a}</td><td>${b}</td><td>${i<2?vals[i]:'<b style="color:var(--accent)">؟</b>'}</td></tr>`).join('')}</table></div>`;
-  return NUM(`في كل صف علاقة واحدة تربط العددين بالناتج. ما العدد المكان علامة الاستفهام؟${tb}`.replace('العدد المكان','العدد المناسب مكان'),ans,others,
-   ['نبحث عن قاعدة واحدة تصلح للصفين الأول والثاني معاً.',`الصف الأول: ${x(ru.e(...rows[0])+' = '+vals[0])} ✓`,`الصف الثاني: ${x(ru.e(...rows[1])+' = '+vals[1])} ✓`,`القاعدة: الناتج = ${ru.t}. في الصف الثالث: ${x(ru.e(a3,b3)+' = '+ans)}`]);
+  const tb=`<div class="tbw"><table class="tb"><tr><th>${tx('العدد الأول','First number')}</th><th>${tx('العدد الثاني','Second number')}</th><th>${tx('الناتج','Result')}</th></tr>${rows.map(([a,b],i)=>`<tr><td>${a}</td><td>${b}</td><td>${i<2?vals[i]:`<b style="color:var(--accent)">${tx('؟','?')}</b>`}</td></tr>`).join('')}</table></div>`;
+  return NUM(tx(`في كل صف علاقة واحدة تربط العددين بالناتج. ما العدد المكان علامة الاستفهام؟${tb}`.replace('العدد المكان','العدد المناسب مكان'),`In every row, the same rule links the two numbers to the result. What number should replace the question mark?${tb}`),ans,others,
+   [tx('نبحث عن قاعدة واحدة تصلح للصفين الأول والثاني معاً.','Look for one rule that works for both the first and the second row.'),`${tx('الصف الأول','Row 1')}: ${x(ru.e(...rows[0])+' = '+vals[0])} ✓`,`${tx('الصف الثاني','Row 2')}: ${x(ru.e(...rows[1])+' = '+vals[1])} ✓`,tx(`القاعدة: الناتج = ${ru.t}. في الصف الثالث: `,`The rule: result = ${ru.t}. In row 3: `)+x(ru.e(a3,b3)+' = '+ans)]);
 }
 function gWord(lv){
   const L1=[
-   ()=>{const h=R(3,12),k=R(2,4),S=h*(k+1);return NUM(`مع منى ${k} أمثال ما مع هند من الكرات، ومجموع كراتهما معاً ${S} كرة. كم كرة مع هند؟`,h,[S/k|0,h*k,S-h],[`نعتبر كرات هند جزءاً واحداً، فكرات منى ${k} أجزاء.`,`المجموع = ${k+1} أجزاء = ${S}`,`الجزء الواحد = ${x(S+' ÷ '+(k+1)+' = '+h)}، وهو ما مع هند.`])},
-   ()=>{const n=R(4,10),d=R(2,6);return NUM(`غُرست ${n} أشجار في صف واحد، والمسافة بين كل شجرتين متجاورتين ${d} أمتار. ما المسافة بين الشجرة الأولى والأخيرة بالأمتار؟`,(n-1)*d,[n*d,(n+1)*d],[`عدد المسافات بين الأشجار أقل من عدد الأشجار بواحد: ${n} أشجار ← ${n-1} مسافات.`,`المسافة الكلية = ${x((n-1)+' × '+d+' = '+((n-1)*d))} متراً.`])},
-   ()=>{const a=R(2,5),p=R(3,9),m=pick([50,100].filter(v=>v>a*p));return NUM(`اشترى سعد ${a} دفاتر، سعر الدفتر ${p} ريالات، ودفع ${m} ريالاً. كم ريالاً يبقى له؟`,m-a*p,[m-p,a*p,m-a-p],[`ثمن الدفاتر = ${x(a+' × '+p+' = '+a*p)}`,`الباقي = ${x(m+' − '+a*p+' = '+(m-a*p))}`])},
+   ()=>{const h=R(3,12),k=R(2,4),S=h*(k+1);return NUM(tx(`مع منى ${k} أمثال ما مع هند من الكرات، ومجموع كراتهما معاً ${S} كرة. كم كرة مع هند؟`,`Mona has ${k} times as many balls as Hind, and together they have ${S} balls. How many balls does Hind have?`),h,[S/k|0,h*k,S-h],[tx(`نعتبر كرات هند جزءاً واحداً، فكرات منى ${k} أجزاء.`,`Think of Hind’s balls as one part, so Mona’s balls are ${k} parts.`),tx(`المجموع = ${k+1} أجزاء = ${S}`,`Total = ${k+1} parts = ${S}`),tx(`الجزء الواحد = ${x(S+' ÷ '+(k+1)+' = '+h)}، وهو ما مع هند.`,`One part = ${x(S+' ÷ '+(k+1)+' = '+h)}, and that is what Hind has.`)])},
+   ()=>{const n=R(4,10),d=R(2,6);return NUM(tx(`غُرست ${n} أشجار في صف واحد، والمسافة بين كل شجرتين متجاورتين ${d} أمتار. ما المسافة بين الشجرة الأولى والأخيرة بالأمتار؟`,`${n} trees are planted in one row, and the distance between any two neighboring trees is ${d} meters. What is the distance between the first and the last tree, in meters?`),(n-1)*d,[n*d,(n+1)*d],[tx(`عدد المسافات بين الأشجار أقل من عدد الأشجار بواحد: ${n} أشجار ← ${n-1} مسافات.`,`The number of gaps between the trees is one less than the number of trees: ${n} trees → ${n-1} gaps.`),tx(`المسافة الكلية = ${x((n-1)+' × '+d+' = '+((n-1)*d))} متراً.`,`Total distance = ${x((n-1)+' × '+d+' = '+((n-1)*d))} meters.`)])},
+   ()=>{const a=R(2,5),p=R(3,9),m=pick([50,100].filter(v=>v>a*p));return NUM(tx(`اشترى سعد ${a} دفاتر، سعر الدفتر ${p} ريالات، ودفع ${m} ريالاً. كم ريالاً يبقى له؟`,`Saad bought ${a} notebooks at ${p} riyals each and paid ${m} riyals. How many riyals does he get back?`),m-a*p,[m-p,a*p,m-a-p],[tx(`ثمن الدفاتر = `,`Price of the notebooks = `)+x(a+' × '+p+' = '+a*p),tx(`الباقي = `,`Change = `)+x(m+' − '+a*p+' = '+(m-a*p))])},
   ];
   const L2=[
-   ()=>{const b=R(5,20),D=R(2,10),S=2*b+D;return NUM(`مجموع عددين ${S} والفرق بينهما ${D}. ما العدد الأكبر؟`,b+D,[b,S-D,(S/2|0)],[`لو حذفنا الفرق من المجموع لصار العددان متساويين: ${x(S+' − '+D+' = '+(S-D))}`,`العدد الأصغر = ${x((S-D)+' ÷ 2 = '+b)}`,`العدد الأكبر = ${x(b+' + '+D+' = '+(b+D))}`])},
-   ()=>{const [p,q]=pick([[2,3],[3,4],[1,4],[2,5],[3,5]]),u=R(3,12),T=(p+q)*u;return NUM(`وُزّع ${T} ريالاً بين أختين بنسبة ${p} : ${q}. كم ريالاً نصيب صاحبة النصيب الأكبر؟`,q*u,[p*u,T/2|0,T-q],[`مجموع أجزاء النسبة = ${x(p+' + '+q+' = '+(p+q))}`,`قيمة الجزء = ${x(T+' ÷ '+(p+q)+' = '+u)}`,`النصيب الأكبر = ${x(q+' × '+u+' = '+(q*u))}`])},
-   ()=>{const n=R(4,12),h=n*(n-1)/2;return NUM(`في لقاء حضره ${n} أشخاص، صافح كل شخص كل واحد من الآخرين مرة واحدة فقط. كم مصافحة حدثت؟`,h,[n*(n-1),n*n,h+n],[`كل شخص يصافح ${n-1} أشخاص، فيكون العدد ${x(n+' × '+(n-1)+' = '+n*(n-1))}`,`لكن كل مصافحة حُسبت مرتين (مرة لكل شخص)، فنقسم على ٢: ${x(n*(n-1)+' ÷ 2 = '+h)}`])},
-   ()=>{const v=pick([40,60,80,90,100,120]),t=pick([2,3,4,5]),half=pick([0,1]);const tt=t+(half?0.5:0),d=v*tt;return NUM(`تسير سيارة بسرعة ثابتة ${v} كم في الساعة. كم كيلومتراً تقطع في ${half?t+' ساعات ونصف':t+' ساعات'}؟`,d,[v*t+(half?v:0)+v,v+t,d-v/2],[`المسافة = السرعة × الزمن`,`${x(v+' × '+tt+' = '+d)} كم`])},
+   ()=>{const b=R(5,20),D=R(2,10),S=2*b+D;return NUM(tx(`مجموع عددين ${S} والفرق بينهما ${D}. ما العدد الأكبر؟`,`The sum of two numbers is ${S} and their difference is ${D}. What is the larger number?`),b+D,[b,S-D,(S/2|0)],[tx(`لو حذفنا الفرق من المجموع لصار العددان متساويين: `,`If we take the difference away from the sum, the two numbers become equal: `)+x(S+' − '+D+' = '+(S-D)),tx(`العدد الأصغر = `,`Smaller number = `)+x((S-D)+' ÷ 2 = '+b),tx(`العدد الأكبر = `,`Larger number = `)+x(b+' + '+D+' = '+(b+D))])},
+   ()=>{const [p,q]=pick([[2,3],[3,4],[1,4],[2,5],[3,5]]),u=R(3,12),T=(p+q)*u;return NUM(tx(`وُزّع ${T} ريالاً بين أختين بنسبة ${p} : ${q}. كم ريالاً نصيب صاحبة النصيب الأكبر؟`,`${T} riyals are shared between two sisters in the ratio ${p} : ${q}. How many riyals does the sister with the larger share get?`),q*u,[p*u,T/2|0,T-q],[tx(`مجموع أجزاء النسبة = `,`Total parts of the ratio = `)+x(p+' + '+q+' = '+(p+q)),tx(`قيمة الجزء = `,`Value of one part = `)+x(T+' ÷ '+(p+q)+' = '+u),tx(`النصيب الأكبر = `,`Larger share = `)+x(q+' × '+u+' = '+(q*u))])},
+   ()=>{const n=R(4,12),h=n*(n-1)/2;return NUM(tx(`في لقاء حضره ${n} أشخاص، صافح كل شخص كل واحد من الآخرين مرة واحدة فقط. كم مصافحة حدثت؟`,`At a gathering of ${n} people, each person shook hands with every other person exactly once. How many handshakes took place?`),h,[n*(n-1),n*n,h+n],[tx(`كل شخص يصافح ${n-1} أشخاص، فيكون العدد `,`Each person shakes hands with ${n-1} people, which gives `)+x(n+' × '+(n-1)+' = '+n*(n-1)),tx(`لكن كل مصافحة حُسبت مرتين (مرة لكل شخص)، فنقسم على ٢: `,`But each handshake has been counted twice (once for each person), so divide by 2: `)+x(n*(n-1)+' ÷ 2 = '+h)])},
+   ()=>{const v=pick([40,60,80,90,100,120]),t=pick([2,3,4,5]),half=pick([0,1]);const tt=t+(half?0.5:0),d=v*tt;return NUM(tx(`تسير سيارة بسرعة ثابتة ${v} كم في الساعة. كم كيلومتراً تقطع في ${half?t+' ساعات ونصف':t+' ساعات'}؟`,`A car travels at a constant speed of ${v} km per hour. How many kilometers does it travel in ${half?t+' and a half hours':t+' hours'}?`),d,[v*t+(half?v:0)+v,v+t,d-v/2],[tx(`المسافة = السرعة × الزمن`,`Distance = speed × time`),`${x(v+' × '+tt+' = '+d)} ${tx('كم','km')}`])},
   ];
   const L3=[
-   ()=>{const p=pick([10,20,25,50]),o=pick([40,60,80,100,120,160,200,240].filter(v=>v*(100-p)%100===0)),n=o*(100-p)/100;return NUM(`بعد خصم ${p}% صار سعر قميص ${n} ريالاً. كم كان سعره قبل الخصم؟`,o,[n+n*p/100,n+p,Math.round(n*100/p)],[`بعد الخصم يبقى ${100-p}% من السعر الأصلي.`,`${100-p}% من السعر = ${n}، إذن ١% = ${x(n+' ÷ '+(100-p))}`,`السعر الأصلي = ${x(n+' ÷ '+(100-p)+' × 100 = '+o)} ريالاً. (انتبه: إضافة ${p}% إلى ${n} لا تعطي السعر الأصلي.)`])},
-   ()=>{let s,k,t,m;do{s=R(4,14);k=R(3,5);t=R(2,24);m=(k*s+t)/(s+t)}while(!Number.isInteger(m)||m<2||m>=k);return NUM(`عمر أبٍ الآن ${k} أمثال عمر ابنه، وبعد ${t} سنة سيصبح عمره ${m} أمثال عمر ابنه. كم عمر الابن الآن؟`,s,[t,k*s,s+t],[`نفرض عمر الابن الآن = ن، فعمر الأب = ${k}ن.`,`بعد ${t} سنة: ${x(k+'n + '+t+' = '+m+'(n + '+t+')')}`.replace(/n/g,'ن'),`${x(k+'ن − '+m+'ن = '+m*t+' − '+t)} ← ${x((k-m)+'ن = '+(m*t-t))} ← ن = ${s}`,`تحقّق: الأب ${k*s} والابن ${s}؛ بعد ${t} سنة: ${k*s+t} = ${m} × ${s+t} ✓`])},
-   ()=>{const [a,b]=pick([[3,6],[4,12],[6,12],[10,15],[12,24],[20,30],[6,3],[12,4]]),r=a*b/(a+b);return NUM(`ينجز عامل عملاً وحده في ${a} ساعات، وينجزه عامل آخر وحده في ${b} ساعة. في كم ساعة ينجزانه إذا عملا معاً؟`,r,[(a+b)/2|0,a+b,Math.abs(a-b)],[`في الساعة الواحدة ينجز الأول ${x('1/'+a)} العمل، والثاني ${x('1/'+b)} العمل.`,`معاً في الساعة: ${x('1/'+a+' + 1/'+b+' = '+(a+b)+'/'+(a*b)+' = 1/'+r)}`,`إذن ينجزان العمل كاملاً في ${r} ساعات.`])},
-   ()=>{const n=R(3,6),f=[1,1,2,6,24,120,720][n];return NUM(`بكم طريقة مختلفة يمكن ترتيب ${n} كتب مختلفة في صف واحد على رف؟`,f,[n*n,n*(n-1),f/2],[`للمكان الأول ${n} خيارات، ثم ${n-1} للثاني، وهكذا.`,`عدد الطرق = ${x([...Array(n)].map((_,i)=>n-i).join(' × ')+' = '+f)}`])},
+   ()=>{const p=pick([10,20,25,50]),o=pick([40,60,80,100,120,160,200,240].filter(v=>v*(100-p)%100===0)),n=o*(100-p)/100;return NUM(tx(`بعد خصم ${p}% صار سعر قميص ${n} ريالاً. كم كان سعره قبل الخصم؟`,`After a ${p}% discount, a shirt costs ${n} riyals. What was its price before the discount?`),o,[n+n*p/100,n+p,Math.round(n*100/p)],[tx(`بعد الخصم يبقى ${100-p}% من السعر الأصلي.`,`After the discount, ${100-p}% of the original price is left.`),tx(`${100-p}% من السعر = ${n}، إذن ١% = ${x(n+' ÷ '+(100-p))}`,`${100-p}% of the price = ${n}, so 1% = ${x(n+' ÷ '+(100-p))}`),tx(`السعر الأصلي = ${x(n+' ÷ '+(100-p)+' × 100 = '+o)} ريالاً. (انتبه: إضافة ${p}% إلى ${n} لا تعطي السعر الأصلي.)`,`Original price = ${x(n+' ÷ '+(100-p)+' × 100 = '+o)} riyals. (Careful: adding ${p}% to ${n} does not give the original price.)`)])},
+   ()=>{let s,k,t,m;do{s=R(4,14);k=R(3,5);t=R(2,24);m=(k*s+t)/(s+t)}while(!Number.isInteger(m)||m<2||m>=k);return NUM(tx(`عمر أبٍ الآن ${k} أمثال عمر ابنه، وبعد ${t} سنة سيصبح عمره ${m} أمثال عمر ابنه. كم عمر الابن الآن؟`,`A father is now ${k} times as old as his son. In ${t} years, he will be ${m} times as old as his son. How old is the son now?`),s,[t,k*s,s+t],EN?[`Let the son’s age now be n, so the father’s age is ${k}n.`,`In ${t} years: ${x(k+'n + '+t+' = '+m+'(n + '+t+')')}`,`${x(k+'n − '+m+'n = '+m*t+' − '+t)} → ${x((k-m)+'n = '+(m*t-t))} → n = ${s}`,`Check: the father is ${k*s} and the son is ${s}; in ${t} years: ${k*s+t} = ${m} × ${s+t} ✓`]:[`نفرض عمر الابن الآن = ن، فعمر الأب = ${k}ن.`,`بعد ${t} سنة: ${x(k+'n + '+t+' = '+m+'(n + '+t+')')}`.replace(/n/g,'ن'),`${x(k+'ن − '+m+'ن = '+m*t+' − '+t)} ← ${x((k-m)+'ن = '+(m*t-t))} ← ن = ${s}`,`تحقّق: الأب ${k*s} والابن ${s}؛ بعد ${t} سنة: ${k*s+t} = ${m} × ${s+t} ✓`])},
+   ()=>{const [a,b]=pick([[3,6],[4,12],[6,12],[10,15],[12,24],[20,30],[6,3],[12,4]]),r=a*b/(a+b);return NUM(tx(`ينجز عامل عملاً وحده في ${a} ساعات، وينجزه عامل آخر وحده في ${b} ساعة. في كم ساعة ينجزانه إذا عملا معاً؟`,`One worker finishes a job alone in ${a} hours, and another worker finishes it alone in ${b} hours. How many hours do they need if they work together?`),r,[(a+b)/2|0,a+b,Math.abs(a-b)],[tx(`في الساعة الواحدة ينجز الأول ${x('1/'+a)} العمل، والثاني ${x('1/'+b)} العمل.`,`In one hour, the first does ${x('1/'+a)} of the job and the second does ${x('1/'+b)} of the job.`),tx(`معاً في الساعة: `,`Together in one hour: `)+x('1/'+a+' + 1/'+b+' = '+(a+b)+'/'+(a*b)+' = 1/'+r),tx(`إذن ينجزان العمل كاملاً في ${r} ساعات.`,`So together they finish the whole job in ${r} hours.`)])},
+   ()=>{const n=R(3,6),f=[1,1,2,6,24,120,720][n];return NUM(tx(`بكم طريقة مختلفة يمكن ترتيب ${n} كتب مختلفة في صف واحد على رف؟`,`In how many different ways can ${n} different books be arranged in a row on a shelf?`),f,[n*n,n*(n-1),f/2],[tx(`للمكان الأول ${n} خيارات، ثم ${n-1} للثاني، وهكذا.`,`There are ${n} choices for the first place, then ${n-1} for the second, and so on.`),tx(`عدد الطرق = `,`Number of ways = `)+x([...Array(n)].map((_,i)=>n-i).join(' × ')+' = '+f)])},
   ];
   return pick(lv===1?L1:lv===2?[...L2,L1[1]]:[...L3,L2[2]])();
 }
 const TF={cw:(g,n)=>g.map((_,r)=>g.map((__,c)=>g[n-1-c][r])),ccw:(g,n)=>g.map((_,r)=>g.map((__,c)=>g[c][n-1-r])),r180:(g,n)=>g.map((_,r)=>g.map((__,c)=>g[n-1-r][n-1-c])),mh:(g,n)=>g.map((row)=>row.slice().reverse()),mv:(g,n)=>g.slice().reverse().map(r=>r.slice()),id:g=>g.map(r=>r.slice())};
-const TXT={cw:['بعد تدويره ربع دورة مع اتجاه عقارب الساعة','عند التدوير ربع دورة مع عقارب الساعة: الصف العلوي يصبح العمود الأيمن، والعمود الأيسر يصبح الصف العلوي.'],
+const TXT=EN?{cw:['after a quarter turn clockwise','In a quarter turn clockwise, the top row becomes the right column, and the left column becomes the top row.'],
+ ccw:['after a quarter turn counterclockwise','In a quarter turn counterclockwise, the top row becomes the left column, and the right column becomes the top row.'],
+ r180:['after a half turn','In a half turn, each square moves to the opposite position: the top-right corner becomes the bottom-left corner.'],
+ mh:['as it appears in a mirror placed to its right','In a mirror at the side, each square stays in the same row, but left and right swap.'],
+ mv:['as it appears in a mirror placed below it','In a mirror below, each square stays in the same column, but top and bottom swap.']}:
+ {cw:['بعد تدويره ربع دورة مع اتجاه عقارب الساعة','عند التدوير ربع دورة مع عقارب الساعة: الصف العلوي يصبح العمود الأيمن، والعمود الأيسر يصبح الصف العلوي.'],
  ccw:['بعد تدويره ربع دورة عكس اتجاه عقارب الساعة','عند التدوير ربع دورة عكس عقارب الساعة: الصف العلوي يصبح العمود الأيسر، والعمود الأيمن يصبح الصف العلوي.'],
  r180:['بعد تدويره نصف دورة','في نصف الدورة ينتقل كل مربع إلى الموضع المقابل له: الزاوية العليا اليمنى تصبح السفلى اليسرى.'],
  mh:['كما يظهر في مرآة موضوعة على يمينه','في المرآة الجانبية يبقى كل مربع في صفّه نفسه، لكن يتبادل اليمين واليسار.'],
@@ -390,7 +406,7 @@ function gRot(lv){
   const kind=lv===1?pick(['cw','mh','mv']):pick(['cw','ccw','r180','mh','mv']);
   const wr=shuffle(Object.keys(TF).filter(t=>t!==kind&&t!=='id')).slice(0,2).concat(['id']);
   const mk=t=>gridSVG(TF[t](g,n),22);
-  return MC(`أي الخيارات يمثّل الشكل ${TXT[kind][0]}؟${figs([[gridSVG(g,26),'الشكل الأصلي']])}`,mk(kind),wr.map(mk),[TXT[kind][1],'طريقة سريعة: اختر مربعاً ملوّناً في إحدى الزوايا وتتبّع أين ينتقل، ثم استبعد كل خيار لا يكون فيه ذلك المربع في موضعه الصحيح.','أحد الخيارات هو الشكل نفسه دون تغيير، وخيار آخر قد يكون انعكاساً بدل التدوير، فانتبه للفرق.'],'fig');
+  return MC(tx(`أي الخيارات يمثّل الشكل ${TXT[kind][0]}؟`,`Which choice shows the shape ${TXT[kind][0]}?`)+figs([[gridSVG(g,26),tx('الشكل الأصلي','The original shape')]]),mk(kind),wr.map(mk),[TXT[kind][1],tx('طريقة سريعة: اختر مربعاً ملوّناً في إحدى الزوايا وتتبّع أين ينتقل، ثم استبعد كل خيار لا يكون فيه ذلك المربع في موضعه الصحيح.','A quick method: pick a shaded square in one of the corners and follow where it moves, then rule out every choice where that square is not in the right place.'),tx('أحد الخيارات هو الشكل نفسه دون تغيير، وخيار آخر قد يكون انعكاساً بدل التدوير، فانتبه للفرق.','One of the choices is the same shape with no change, and another may be a reflection instead of a rotation, so watch for the difference.')],'fig');
 }
 function gFold(lv){
   const mode=lv===1?'v':lv===2?pick(['v','h']):pick(['vh','vh','v']);
@@ -408,18 +424,18 @@ function gFold(lv){
       const C=uniq([...H,...H.map(mir)]),W=[H.slice(),uniq([...H,...H.map(tr)]),uniq([...H,...H.map(wax)])];
       if(new Set([C,...W].map(key)).size<4) continue;
       const folded=mode==='v'?paperSVG(4,2,H,{edgeR:true},30):paperSVG(2,4,H,{edgeB:true},30);
-      res=MC(`طُويت ورقة مربعة من المنتصف ${mode==='v'?'(النصف الأيمن فوق الأيسر)':'(النصف السفلي فوق العلوي)'}، ثم ثُقبت كما في الشكل. الخط المتقطع هو خط الطي. كيف تبدو الورقة بعد فتحها؟${figs([[folded,'الورقة مطوية']])}`,
+      res=MC(tx(`طُويت ورقة مربعة من المنتصف ${mode==='v'?'(النصف الأيمن فوق الأيسر)':'(النصف السفلي فوق العلوي)'}، ثم ثُقبت كما في الشكل. الخط المتقطع هو خط الطي. كيف تبدو الورقة بعد فتحها؟`,`A square sheet of paper is folded in half ${mode==='v'?'(the right half over the left half)':'(the bottom half over the top half)'}, then holes are punched as shown. The dashed line is the fold line. What does the sheet look like when it is unfolded?`)+figs([[folded,tx('الورقة مطوية','The folded sheet')]]),
         paperSVG(4,4,C,mode==='v'?{v:true}:{h:true}),W.map(w=>paperSVG(4,4,w,mode==='v'?{v:true}:{h:true})),
-        ['الثقب يخترق طبقتي الورقة معاً، فيظهر في النصفين بعد الفتح.',`كل ثقب يظهر مع صورته في المرآة حول خط الطي: الثقب القريب من خط الطي تكون صورته قريبة منه أيضاً.`,'انتبه: الثقوب لا تُنسخ بالإزاحة، بل بالانعكاس حول خط الطي.'],'fig');
+        [tx('الثقب يخترق طبقتي الورقة معاً، فيظهر في النصفين بعد الفتح.','Each hole goes through both layers of paper, so it appears in both halves after unfolding.'),tx(`كل ثقب يظهر مع صورته في المرآة حول خط الطي: الثقب القريب من خط الطي تكون صورته قريبة منه أيضاً.`,`Each hole appears together with its mirror image across the fold line: a hole close to the fold line has its image close to the line too.`),tx('انتبه: الثقوب لا تُنسخ بالإزاحة، بل بالانعكاس حول خط الطي.','Careful: the holes are not copied by sliding them over, but by reflecting them across the fold line.')],'fig');
     } else {
       const H=sample([[0,0],[0,1],[1,0],[1,1]],nh);
       const mv=([r,c])=>[r,3-c],mhh=([r,c])=>[3-r,c],both=p=>mhh(mv(p));
       const C=uniq([...H,...H.map(mv),...H.map(mhh),...H.map(both)]);
       const W=[uniq([...H,...H.map(mv)]),uniq([...H,...H.map(mhh)]),uniq([...H,...H.map(([r,c])=>[r,c+2]),...H.map(([r,c])=>[r+2,c]),...H.map(([r,c])=>[r+2,c+2])])];
       if(new Set([C,...W].map(key)).size<4) continue;
-      res=MC(`طُويت ورقة مربعة مرتين: من المنتصف طولياً ثم من المنتصف عرضياً، فصارت ربع حجمها، ثم ثُقبت كما في الشكل. الخطان المتقطعان هما خطا الطي. كيف تبدو الورقة بعد فتحها؟${figs([[paperSVG(2,2,H,{edgeR:true,edgeB:true},34),'الورقة مطوية مرتين']])}`,
+      res=MC(tx(`طُويت ورقة مربعة مرتين: من المنتصف طولياً ثم من المنتصف عرضياً، فصارت ربع حجمها، ثم ثُقبت كما في الشكل. الخطان المتقطعان هما خطا الطي. كيف تبدو الورقة بعد فتحها؟`,`A square sheet of paper is folded twice: in half lengthwise, then in half crosswise, so it becomes a quarter of its size. Then holes are punched as shown. The two dashed lines are the fold lines. What does the sheet look like when it is unfolded?`)+figs([[paperSVG(2,2,H,{edgeR:true,edgeB:true},34),tx('الورقة مطوية مرتين','The sheet folded twice')]]),
         paperSVG(4,4,C,{v:true,h:true}),W.map(w=>paperSVG(4,4,w,{v:true,h:true})),
-        ['بعد طيّتين تصبح الورقة أربع طبقات، فكل ثقب يظهر أربع مرات.','نفتح الطيّة الأخيرة أولاً: ينعكس كل ثقب حول الخط العرضي، ثم نفتح الأولى فينعكس الجميع حول الخط الطولي.','النتيجة متماثلة حول الخطين معاً.'],'fig');
+        [tx('بعد طيّتين تصبح الورقة أربع طبقات، فكل ثقب يظهر أربع مرات.','After two folds the paper has four layers, so each hole appears four times.'),tx('نفتح الطيّة الأخيرة أولاً: ينعكس كل ثقب حول الخط العرضي، ثم نفتح الأولى فينعكس الجميع حول الخط الطولي.','Undo the last fold first: each hole is reflected across the crosswise line. Then undo the first fold, and all the holes are reflected across the lengthwise line.'),tx('النتيجة متماثلة حول الخطين معاً.','The result is symmetric across both lines.')],'fig');
     }
     break;
   }
@@ -427,10 +443,10 @@ function gFold(lv){
 }
 function gNet(lv){
   const top=R(0,3),bot=R(0,3), cells=[[0,top],[1,0],[1,1],[1,2],[1,3],[2,bot]];
-  const labels=shuffle(['أ','ب','ج','د','هـ','و']), opp={0:5,5:0,1:3,3:1,2:4,4:2}, i=R(0,5);
+  const labels=shuffle(tx(['أ','ب','ج','د','هـ','و'],['A','B','C','D','E','F'])), opp={0:5,5:0,1:3,3:1,2:4,4:2}, i=R(0,5);
   const wr=[0,1,2,3,4,5].filter(j=>j!==i&&j!==opp[i]).map(j=>labels[j]);
-  const why=i===0||i===5?'المربع المنفرد أعلى الصف والمربع المنفرد أسفله يصبحان الغطاء والقاعدة، فهما متقابلان.':'في الصف الأفقي من أربعة مربعات، كل مربعين بينهما مربع واحد يصبحان متقابلين (الأول مع الثالث، والثاني مع الرابع).';
-  return MC(`عند طي هذه الشبكة لتكوين مكعب، ما الوجه المقابل للوجه «${labels[i]}»؟${figs([[netSVG(cells,labels,i),'']])}`,labels[opp[i]],wr,[why,`إذن الوجه المقابل للوجه «${labels[i]}» هو «${labels[opp[i]]}».`,'الوجهان المتجاوران في الشبكة لا يمكن أن يتقابلا في المكعب.']);
+  const why=i===0||i===5?tx('المربع المنفرد أعلى الصف والمربع المنفرد أسفله يصبحان الغطاء والقاعدة، فهما متقابلان.','The single square above the row and the single square below it become the top and the bottom of the cube, so they are opposite each other.'):tx('في الصف الأفقي من أربعة مربعات، كل مربعين بينهما مربع واحد يصبحان متقابلين (الأول مع الثالث، والثاني مع الرابع).','In the row of four squares, any two squares with exactly one square between them become opposite faces (the first with the third, and the second with the fourth).');
+  return MC(tx(`عند طي هذه الشبكة لتكوين مكعب، ما الوجه المقابل للوجه «${labels[i]}»؟`,`When this net is folded into a cube, which face is opposite face “${labels[i]}”?`)+figs([[netSVG(cells,labels,i),'']]),labels[opp[i]],wr,[why,tx(`إذن الوجه المقابل للوجه «${labels[i]}» هو «${labels[opp[i]]}».`,`So the face opposite “${labels[i]}” is “${labels[opp[i]]}”.`),tx('الوجهان المتجاوران في الشبكة لا يمكن أن يتقابلا في المكعب.','Two faces that are next to each other on the net can never be opposite each other on the cube.')]);
 }
 
 /* ================= Section 2: science & mechanical ================= */
@@ -438,34 +454,42 @@ function gGears(lv){
   if(lv>=3&&Math.random()<.6){
     let tA,tB,rA,rB; const T=[10,12,15,20,24,30,36,40,45,60];
     do{tA=pick(T);tB=pick(T);rA=R(2,12)*5;rB=rA*tA/tB}while(tA===tB||!Number.isInteger(rB));
-    return NUM(`ترس (أ) فيه ${tA} سنّاً يدور ${rA} دورة في الدقيقة، ويتعشّق مع ترس (ب) فيه ${tB} سنّاً. كم دورة يدور الترس (ب) في الدقيقة؟`,rB,[rA*tB/tA,rA,rA+tA-tB].map(Math.round),[`عدد الأسنان التي تمر في نقطة التلامس واحد للترسين.`,`أسنان (أ) في الدقيقة = ${x(tA+' × '+rA+' = '+tA*rA)}`,`دورات (ب) = ${x(tA*rA+' ÷ '+tB+' = '+rB)}. ${tB>tA?'الترس الأكبر يدور أبطأ.':'الترس الأصغر يدور أسرع.'}`]);
+    return NUM(tx(`ترس (أ) فيه ${tA} سنّاً يدور ${rA} دورة في الدقيقة، ويتعشّق مع ترس (ب) فيه ${tB} سنّاً. كم دورة يدور الترس (ب) في الدقيقة؟`,`Gear A has ${tA} teeth and turns ${rA} times a minute. It meshes with gear B, which has ${tB} teeth. How many times a minute does gear B turn?`),rB,[rA*tB/tA,rA,rA+tA-tB].map(Math.round),[tx(`عدد الأسنان التي تمر في نقطة التلامس واحد للترسين.`,`The same number of teeth passes the contact point on both gears.`),tx(`أسنان (أ) في الدقيقة = `,`Teeth of A passing per minute = `)+x(tA+' × '+rA+' = '+tA*rA),tx(`دورات (ب) = ${x(tA*rA+' ÷ '+tB+' = '+rB)}. ${tB>tA?'الترس الأكبر يدور أبطأ.':'الترس الأصغر يدور أسرع.'}`,`Turns of B = ${x(tA*rA+' ÷ '+tB+' = '+rB)}. ${tB>tA?'The bigger gear turns more slowly.':'The smaller gear turns faster.'}`)]);
   }
   const n=lv===1?R(2,4):R(4,6), f=figs([[gearsSVG(n),'']]);
-  const dir=k=>k%2?'مع اتجاه عقارب الساعة':'عكس اتجاه عقارب الساعة';
-  const chain=[...Array(n)].map((_,k)=>`${k+1}: ${k%2===0?'مع':'عكس'}`).join('، ');
-  if(lv===1) return MC(`في الشكل ${n} تروس متلامسة. يدور الترس ١ مع اتجاه عقارب الساعة. في أي اتجاه يدور الترس ${n}؟${f}`,dir(n),[dir(n+1),'لا يدور','يدور باتجاهين بالتناوب'],['كل ترسين متلامسين يدوران في اتجاهين متعاكسين.',`نتتبّع التروس: ${chain}.`,'قاعدة: الترس الذي رقمه فردي يدور مثل الترس الأول، والزوجي عكسه.']);
+  const dir=k=>k%2?tx('مع اتجاه عقارب الساعة','Clockwise'):tx('عكس اتجاه عقارب الساعة','Counterclockwise');
+  const chain=[...Array(n)].map((_,k)=>`${k+1}: ${k%2===0?tx('مع','clockwise'):tx('عكس','counterclockwise')}`).join(SEP);
+  if(lv===1) return MC(tx(`في الشكل ${n} تروس متلامسة. يدور الترس ١ مع اتجاه عقارب الساعة. في أي اتجاه يدور الترس ${n}؟${f}`,`The figure shows ${n} touching gears. Gear 1 turns clockwise. Which way does gear ${n} turn?${f}`),dir(n),[dir(n+1),tx('لا يدور','It does not turn'),tx('يدور باتجاهين بالتناوب','It turns both ways, one after the other')],[tx('كل ترسين متلامسين يدوران في اتجاهين متعاكسين.','Any two touching gears turn in opposite directions.'),tx(`نتتبّع التروس: ${chain}.`,`Follow the gears: ${chain}.`),tx('قاعدة: الترس الذي رقمه فردي يدور مثل الترس الأول، والزوجي عكسه.','Rule: an odd-numbered gear turns the same way as gear 1, and an even-numbered gear turns the opposite way.')]);
   const same=[...Array(n)].map((_,k)=>k+1).filter(k=>k>1&&k%2===1), diff=[...Array(n)].map((_,k)=>k+1).filter(k=>k%2===0);
-  const fmt=a=>a.join(' و ');
-  return MC(`في الشكل ${n} تروس متلامسة. يدور الترس ١ مع اتجاه عقارب الساعة. أي التروس تدور في الاتجاه نفسه للترس ١؟${f}`,fmt(same),[fmt(diff),fmt([...same,diff[0]].sort()),'جميع التروس'],['كل ترسين متلامسين يدوران في اتجاهين متعاكسين.',`نتتبّع التروس: ${chain}.`,`إذن التروس ${fmt(same)} تدور مثل الترس ١.`]);
+  const fmt=a=>a.join(tx(' و ',' and '));
+  return MC(tx(`في الشكل ${n} تروس متلامسة. يدور الترس ١ مع اتجاه عقارب الساعة. أي التروس تدور في الاتجاه نفسه للترس ١؟${f}`,`The figure shows ${n} touching gears. Gear 1 turns clockwise. Which gears turn in the same direction as gear 1?${f}`),fmt(same),[fmt(diff),fmt([...same,diff[0]].sort()),tx('جميع التروس','All the gears')],[tx('كل ترسين متلامسين يدوران في اتجاهين متعاكسين.','Any two touching gears turn in opposite directions.'),tx(`نتتبّع التروس: ${chain}.`,`Follow the gears: ${chain}.`),tx(`إذن التروس ${fmt(same)} تدور مثل الترس ١.`,`So ${same.length>1?'gears':'gear'} ${fmt(same)} ${same.length>1?'turn':'turns'} the same way as gear 1.`)]);
 }
 function gLever(lv){
   if(lv===1){
     let w1,d1,w2,d2; do{w1=R(4,10)*5;w2=R(4,10)*5;d1=R(1,4);d2=R(1,4)}while(w1*d1===w2*d2||w1===w2);
-    const ans=w1*d1>w2*d2?'تنخفض الجهة اليمنى':'تنخفض الجهة اليسرى';
-    return MC(`يجلس طفل وزنه ${w1} كجم على بعد ${d1} م يمين نقطة الارتكاز، وطفل وزنه ${w2} كجم على بعد ${d2} م يسارها. ماذا يحدث للعبة الميزان؟${figs([[leverSVG([{w:w2,d:d2,label:w2+' كجم'}],[{w:w1,d:d1,label:w1+' كجم'}],4),'']])}`,ans,[ans==='تنخفض الجهة اليمنى'?'تنخفض الجهة اليسرى':'تنخفض الجهة اليمنى','تبقى متوازنة'],['ليس الوزن وحده ما يحدد النتيجة، بل الوزن × البعد عن نقطة الارتكاز.',`الجهة اليمنى: ${x(w1+' × '+d1+' = '+w1*d1)}، الجهة اليسرى: ${x(w2+' × '+d2+' = '+w2*d2)}`,`الجهة ذات الناتج الأكبر تنخفض: ${ans.replace('تنخفض ','')}.`]);
+    const RD=tx('تنخفض الجهة اليمنى','The right side goes down'), LD=tx('تنخفض الجهة اليسرى','The left side goes down');
+    const ans=w1*d1>w2*d2?RD:LD;
+    return MC(tx(`يجلس طفل وزنه ${w1} كجم على بعد ${d1} م يمين نقطة الارتكاز، وطفل وزنه ${w2} كجم على بعد ${d2} م يسارها. ماذا يحدث للعبة الميزان؟`,`A child weighing ${w1} kg sits ${d1} m to the right of the pivot, and a child weighing ${w2} kg sits ${d2} m to its left. What happens to the seesaw?`)+figs([[leverSVG([{w:w2,d:d2,label:w2+' '+KG}],[{w:w1,d:d1,label:w1+' '+KG}],4),'']]),ans,[ans===RD?LD:RD,tx('تبقى متوازنة','It stays balanced')],[tx('ليس الوزن وحده ما يحدد النتيجة، بل الوزن × البعد عن نقطة الارتكاز.','Weight alone does not decide the result. What matters is weight × distance from the pivot.'),tx(`الجهة اليمنى: ${x(w1+' × '+d1+' = '+w1*d1)}، الجهة اليسرى: ${x(w2+' × '+d2+' = '+w2*d2)}`,`Right side: ${x(w1+' × '+d1+' = '+w1*d1)}, left side: ${x(w2+' × '+d2+' = '+w2*d2)}`),tx(`الجهة ذات الناتج الأكبر تنخفض: ${ans.replace('تنخفض ','')}.`,`The side with the larger result goes down: the ${ans===RD?'right':'left'} side.`)]);
   }
   if(lv===2){
     let w1,d1,w2,d2; do{w2=R(2,12)*5;d2=R(1,6);d1=R(1,6);w1=w2*d2/d1}while(d1===d2||!Number.isInteger(w1)||w1>200);
-    return NUM(`على رافعة متوازنة: ثقل ${w1} كجم على بعد ${d1} م يسار نقطة الارتكاز. كم يجب أن يكون الثقل الموضوع على بعد ${d2} م يمينها لتبقى الرافعة متوازنة؟ (بالكيلوجرام)${figs([[leverSVG([{w:w1,d:d1,label:w1+' كجم'}],[{w:w2,d:d2,label:'؟'}],6),'']])}`,w2,[w1,w1*d1,w1*d2/d1|0],['شرط التوازن: الوزن × البعد في جهة = الوزن × البعد في الجهة الأخرى.',`${x(w1+' × '+d1+' = '+w1*d1)}`,`الثقل المطلوب = ${x(w1*d1+' ÷ '+d2+' = '+w2)} كجم.`]);
+    return NUM(tx(`على رافعة متوازنة: ثقل ${w1} كجم على بعد ${d1} م يسار نقطة الارتكاز. كم يجب أن يكون الثقل الموضوع على بعد ${d2} م يمينها لتبقى الرافعة متوازنة؟ (بالكيلوجرام)`,`On a balanced lever, a ${w1} kg weight sits ${d1} m to the left of the pivot. How heavy must the weight placed ${d2} m to the right of the pivot be to keep the lever balanced? (in kilograms)`)+figs([[leverSVG([{w:w1,d:d1,label:w1+' '+KG}],[{w:w2,d:d2,label:tx('؟','?')}],6),'']]),w2,[w1,w1*d1,w1*d2/d1|0],[tx('شرط التوازن: الوزن × البعد في جهة = الوزن × البعد في الجهة الأخرى.','For balance: weight × distance on one side = weight × distance on the other side.'),`${x(w1+' × '+d1+' = '+w1*d1)}`,tx(`الثقل المطلوب = ${x(w1*d1+' ÷ '+d2+' = '+w2)} كجم.`,`Required weight = ${x(w1*d1+' ÷ '+d2+' = '+w2)} kg.`)]);
   }
   let w1,d1,w2,d2,W,Dd; do{w1=R(2,8)*5;d1=R(1,3);w2=R(2,8)*5;d2=R(4,6);W=R(4,16)*5;Dd=(w1*d1+w2*d2)/W}while(!Number.isInteger(Dd)||Dd<1||Dd>6);
-  return NUM(`على يمين رافعة ثقلان: ${w1} كجم على بعد ${d1} م، و${w2} كجم على بعد ${d2} م. على أي بعد (بالمتر) يجب وضع ثقل ${W} كجم يسار نقطة الارتكاز لتتوازن الرافعة؟${figs([[leverSVG([{w:W,d:4.5,label:W+' كجم',dl:'؟'}],[{w:w1,d:d1,label:w1+' كجم'},{w:w2,d:d2,label:w2+' كجم'}],6),'']])}`,Dd,[Dd+1,d1+d2,Dd-1],['نجمع (الوزن × البعد) لكل الأثقال في الجهة اليمنى.',`${x(w1+' × '+d1+' + '+w2+' × '+d2+' = '+(w1*d1+w2*d2))}`,`البعد المطلوب = ${x((w1*d1+w2*d2)+' ÷ '+W+' = '+Dd)} م.`]);
+  return NUM(tx(`على يمين رافعة ثقلان: ${w1} كجم على بعد ${d1} م، و${w2} كجم على بعد ${d2} م. على أي بعد (بالمتر) يجب وضع ثقل ${W} كجم يسار نقطة الارتكاز لتتوازن الرافعة؟`,`On the right side of a lever there are two weights: ${w1} kg at ${d1} m and ${w2} kg at ${d2} m. At what distance (in meters) to the left of the pivot must a ${W} kg weight be placed to balance the lever?`)+figs([[leverSVG([{w:W,d:4.5,label:W+' '+KG,dl:tx('؟','?')}],[{w:w1,d:d1,label:w1+' '+KG},{w:w2,d:d2,label:w2+' '+KG}],6),'']]),Dd,[Dd+1,d1+d2,Dd-1],[tx('نجمع (الوزن × البعد) لكل الأثقال في الجهة اليمنى.','Add up (weight × distance) for all the weights on the right side.'),`${x(w1+' × '+d1+' + '+w2+' × '+d2+' = '+(w1*d1+w2*d2))}`,tx(`البعد المطلوب = ${x((w1*d1+w2*d2)+' ÷ '+W+' = '+Dd)} م.`,`Required distance = ${x((w1*d1+w2*d2)+' ÷ '+W+' = '+Dd)} m.`)]);
 }
 function gPulley(lv){
   const n=R(2,4),F=R(3,15)*10,W=F*n;
-  return NUM(`يُرفع صندوق وزنه ${W} نيوتن بنظام بكرات يحمل الصندوقَ فيه ${n} أجزاء من الحبل. ما مقدار القوة اللازمة لرفعه بالنيوتن؟ (بإهمال الاحتكاك ووزن البكرات)`,F,[W,W/2,W-n].map(v=>Math.round(v)),['كل جزء من الحبل يحمل نصيباً متساوياً من الوزن.',`القوة = الوزن ÷ عدد أجزاء الحبل الحاملة = ${x(W+' ÷ '+n+' = '+F)} نيوتن.`,'البكرة الثابتة وحدها لا تقلّل القوة، لكنها تغيّر اتجاهها فقط.']);
+  return NUM(tx(`يُرفع صندوق وزنه ${W} نيوتن بنظام بكرات يحمل الصندوقَ فيه ${n} أجزاء من الحبل. ما مقدار القوة اللازمة لرفعه بالنيوتن؟ (بإهمال الاحتكاك ووزن البكرات)`,`A box weighing ${W} newtons is lifted with a pulley system in which ${n} sections of rope hold up the box. How much force, in newtons, is needed to lift it? (Ignore friction and the weight of the pulleys.)`),F,[W,W/2,W-n].map(v=>Math.round(v)),[tx('كل جزء من الحبل يحمل نصيباً متساوياً من الوزن.','Each section of rope carries an equal share of the weight.'),tx(`القوة = الوزن ÷ عدد أجزاء الحبل الحاملة = ${x(W+' ÷ '+n+' = '+F)} نيوتن.`,`Force = weight ÷ number of rope sections holding the box = ${x(W+' ÷ '+n+' = '+F)} newtons.`),tx('البكرة الثابتة وحدها لا تقلّل القوة، لكنها تغيّر اتجاهها فقط.','A single fixed pulley does not reduce the force; it only changes its direction.')]);
 }
-const EXP=[
+const EXP=EN?[
+ {d:'A group of students planted three plants of the same kind in identical soil and put them in the same sunny spot. They watered each plant with a different amount of water every day, and measured the height of each plant after two weeks.',i:'The amount of water',p:'The height of the plant',c:'The kind of plant'},
+ {d:'A student put a spoonful of sugar into each of three cups holding the same amount of water, but the water in each cup was at a different temperature. Then the student recorded how long the sugar took to dissolve in each cup.',i:'The temperature of the water',p:'The time the sugar took to dissolve',c:'The amount of sugar'},
+ {d:'A team rolled the same toy car down a ramp, changed the height of the ramp each time, and measured how far the car traveled along the floor after coming down.',i:'The height of the ramp',p:'The distance the car traveled',c:'The car used'},
+ {d:'A student wrapped three identical cans in cloth of different colors (white, red and black), filled each can with the same amount of water, and left them in the sun for an hour. Then the student measured the temperature of the water in each can.',i:'The color of the cloth',p:'The water temperature after an hour',c:'The amount of water in the can'},
+ {d:'A group poured the same amount of water onto three kinds of soil (sandy, clay and loam) in identical funnels, and measured how much water passed through each funnel in one minute.',i:'The kind of soil',p:'The amount of water that passed through in one minute',c:'The amount of water poured'},
+ {d:'A student hung the same weight from strings of different lengths to make a pendulum, then measured the time of one full swing for each string.',i:'The length of the string',p:'The time of one swing',c:'The weight that was hung'},
+]:[
  {d:'زرعت مجموعة من الطلاب ثلاث نبتات من النوع نفسه في تربة متماثلة، ووضعوها في المكان المشمس نفسه، ثم سقوا كل نبتة بكمية مختلفة من الماء يومياً، وقاسوا طول كل نبتة بعد أسبوعين.',i:'كمية الماء',p:'طول النبتة',c:'نوع النبتة'},
  {d:'وضع طالب ملعقة سكر في ثلاثة أكواب فيها الكمية نفسها من الماء، لكن درجة حرارة الماء مختلفة في كل كوب، ثم سجّل الزمن الذي احتاجه السكر ليذوب في كل كوب.',i:'درجة حرارة الماء',p:'زمن ذوبان السكر',c:'كمية السكر'},
  {d:'دحرج فريق السيارة اللعبة نفسها على منحدر، وغيّروا ارتفاع المنحدر في كل مرة، وقاسوا المسافة التي قطعتها السيارة على الأرض بعد نزولها.',i:'ارتفاع المنحدر',p:'المسافة التي قطعتها السيارة',c:'السيارة المستخدمة'},
@@ -475,100 +499,111 @@ const EXP=[
 ];
 function gExp(lv){
   const e=pick(EXP), t=pick(['i','p','c']);
-  const Q=lv===1?{i:'ما الشيء الذي غيّروه عمداً في التجربة؟',p:'ما الشيء الذي قاسوه ليعرفوا النتيجة؟',c:'ما الشيء الذي أبقوه ثابتاً دون تغيير؟'}:{i:'ما المتغيّر المستقل في التجربة (الذي غُيِّر عمداً)؟',p:'ما المتغيّر التابع في التجربة (الذي قيس)؟',c:'أيّ مما يلي متغيّر ضابط في التجربة (بقي ثابتاً)؟'};
-  const NM={i:'المتغيّر المستقل',p:'المتغيّر التابع',c:'المتغيّر الضابط'};
-  return MC(`<div class="passage">${e.d}</div>${Q[t]}`,e[t],['i','p','c'].filter(k=>k!==t).map(k=>e[k]),[`${NM.i}: ما نغيّره عمداً ← ${e.i}.`,`${NM.p}: ما نقيسه لنرى أثر التغيير ← ${e.p}.`,`${NM.c}: ما نبقيه ثابتاً لتكون المقارنة عادلة ← مثل ${e.c}.`],'txt');
+  const Q=EN?(lv===1?{i:'What did they change on purpose in the experiment?',p:'What did they measure to find out the result?',c:'What did they keep the same, without changing it?'}:{i:'What is the independent variable in the experiment (the one changed on purpose)?',p:'What is the dependent variable in the experiment (the one measured)?',c:'Which of these is a controlled variable in the experiment (kept the same)?'})
+   :(lv===1?{i:'ما الشيء الذي غيّروه عمداً في التجربة؟',p:'ما الشيء الذي قاسوه ليعرفوا النتيجة؟',c:'ما الشيء الذي أبقوه ثابتاً دون تغيير؟'}:{i:'ما المتغيّر المستقل في التجربة (الذي غُيِّر عمداً)؟',p:'ما المتغيّر التابع في التجربة (الذي قيس)؟',c:'أيّ مما يلي متغيّر ضابط في التجربة (بقي ثابتاً)؟'});
+  const NM=EN?{i:'The independent variable',p:'The dependent variable',c:'A controlled variable'}:{i:'المتغيّر المستقل',p:'المتغيّر التابع',c:'المتغيّر الضابط'};
+  const lc=s=>EN?s.charAt(0).toLowerCase()+s.slice(1):s;
+  return MC(`<div class="passage">${e.d}</div>${Q[t]}`,e[t],['i','p','c'].filter(k=>k!==t).map(k=>e[k]),[tx(`${NM.i}: ما نغيّره عمداً ← ${e.i}.`,`${NM.i} is what we change on purpose → ${lc(e.i)}.`),tx(`${NM.p}: ما نقيسه لنرى أثر التغيير ← ${e.p}.`,`${NM.p} is what we measure to see the effect of the change → ${lc(e.p)}.`),tx(`${NM.c}: ما نبقيه ثابتاً لتكون المقارنة عادلة ← مثل ${e.c}.`,`${NM.c} is something we keep the same so the comparison is fair → for example, ${lc(e.c)}.`)],'txt');
 }
 function gData(lv){
   const ty=pick(['spring','temp','candle']);
   if(ty==='spring'){
     const L0=R(5,15),k=R(2,5),rows=[0,1,2,3].map(w=>[w,L0+k*w]);
-    const tb=`<div class="tbw"><table class="tb"><tr><th>عدد الأثقال المعلّقة</th>${rows.map(r=>`<td>${r[0]}</td>`).join('')}</tr><tr><th>طول النابض (سم)</th>${rows.map(r=>`<td>${r[1]}</td>`).join('')}</tr></table></div>`;
-    if(lv===3){const m=R(6,10),Lm=L0+k*m;return NUM(`يبيّن الجدول طول نابض عند تعليق أثقال متساوية فيه. كم ثقلاً يجب تعليقه ليصبح طول النابض ${Lm} سم؟${tb}`,m,[Math.round(Lm/k),m+1,m-1],[`كل ثقل يزيد الطول ${k} سم، وطول النابض دون أثقال ${L0} سم.`,`الزيادة المطلوبة = ${x(Lm+' − '+L0+' = '+(Lm-L0))} سم.`,`عدد الأثقال = ${x((Lm-L0)+' ÷ '+k+' = '+m)}`]);}
-    const m=lv===1?4:R(6,9);return NUM(`يبيّن الجدول طول نابض عند تعليق أثقال متساوية فيه. كم يصبح طوله (بالسنتيمتر) عند تعليق ${m} أثقال؟${tb}`,L0+k*m,[k*m,L0+k*(m-1),(L0+k*3)+m],[`كل ثقل يزيد طول النابض ${k} سم.`,`طوله دون أثقال ${L0} سم، فبعد ${m} أثقال: ${x(L0+' + '+m+' × '+k+' = '+(L0+k*m))} سم.`]);
+    const tb=`<div class="tbw"><table class="tb"><tr><th>${tx('عدد الأثقال المعلّقة','Number of weights hung')}</th>${rows.map(r=>`<td>${r[0]}</td>`).join('')}</tr><tr><th>${tx('طول النابض (سم)','Spring length (cm)')}</th>${rows.map(r=>`<td>${r[1]}</td>`).join('')}</tr></table></div>`;
+    if(lv===3){const m=R(6,10),Lm=L0+k*m;return NUM(tx(`يبيّن الجدول طول نابض عند تعليق أثقال متساوية فيه. كم ثقلاً يجب تعليقه ليصبح طول النابض ${Lm} سم؟${tb}`,`The table shows the length of a spring when equal weights are hung from it. How many weights must be hung for the spring to be ${Lm} cm long?${tb}`),m,[Math.round(Lm/k),m+1,m-1],[tx(`كل ثقل يزيد الطول ${k} سم، وطول النابض دون أثقال ${L0} سم.`,`Each weight adds ${k} cm to the length, and the spring is ${L0} cm long with no weights.`),tx(`الزيادة المطلوبة = ${x(Lm+' − '+L0+' = '+(Lm-L0))} سم.`,`Increase needed = ${x(Lm+' − '+L0+' = '+(Lm-L0))} cm.`),tx(`عدد الأثقال = `,`Number of weights = `)+x((Lm-L0)+' ÷ '+k+' = '+m)]);}
+    const m=lv===1?4:R(6,9);return NUM(tx(`يبيّن الجدول طول نابض عند تعليق أثقال متساوية فيه. كم يصبح طوله (بالسنتيمتر) عند تعليق ${m} أثقال؟${tb}`,`The table shows the length of a spring when equal weights are hung from it. How long will it be (in centimeters) when ${m} weights are hung?${tb}`),L0+k*m,[k*m,L0+k*(m-1),(L0+k*3)+m],[tx(`كل ثقل يزيد طول النابض ${k} سم.`,`Each weight makes the spring ${k} cm longer.`),tx(`طوله دون أثقال ${L0} سم، فبعد ${m} أثقال: ${x(L0+' + '+m+' × '+k+' = '+(L0+k*m))} سم.`,`With no weights it is ${L0} cm long, so with ${m} weights: ${x(L0+' + '+m+' × '+k+' = '+(L0+k*m))} cm.`)]);
   }
   if(ty==='temp'){
     const T0=R(15,25),k=R(3,6),rows=[0,1,2,3].map(t=>[t,T0+k*t]),m=lv===1?4:R(6,10);
-    const tb=`<div class="tbw"><table class="tb"><tr><th>الزمن (دقيقة)</th>${rows.map(r=>`<td>${r[0]}</td>`).join('')}</tr><tr><th>درجة الحرارة (°س)</th>${rows.map(r=>`<td>${r[1]}</td>`).join('')}</tr></table></div>`;
-    return NUM(`سُخّن ماء وسُجّلت درجة حرارته كل دقيقة. إذا استمر الارتفاع بالنمط نفسه، فكم تصبح درجة الحرارة بعد ${m} دقائق؟${tb}`,T0+k*m,[k*m,T0+k*(m-1),T0+m],[`ترتفع درجة الحرارة ${k} درجات في كل دقيقة.`,`${x(T0+' + '+m+' × '+k+' = '+(T0+k*m))} درجة.`]);
+    const tb=`<div class="tbw"><table class="tb"><tr><th>${tx('الزمن (دقيقة)','Time (minutes)')}</th>${rows.map(r=>`<td>${r[0]}</td>`).join('')}</tr><tr><th>${tx('درجة الحرارة (°س)','Temperature (°C)')}</th>${rows.map(r=>`<td>${r[1]}</td>`).join('')}</tr></table></div>`;
+    return NUM(tx(`سُخّن ماء وسُجّلت درجة حرارته كل دقيقة. إذا استمر الارتفاع بالنمط نفسه، فكم تصبح درجة الحرارة بعد ${m} دقائق؟${tb}`,`Water was heated and its temperature was recorded every minute. If it keeps rising in the same pattern, what will the temperature be after ${m} minutes?${tb}`),T0+k*m,[k*m,T0+k*(m-1),T0+m],[tx(`ترتفع درجة الحرارة ${k} درجات في كل دقيقة.`,`The temperature rises ${k} degrees every minute.`),`${x(T0+' + '+m+' × '+k+' = '+(T0+k*m))} ${tx('درجة','degrees')}.`]);
   }
   const k=R(2,4),H=R(5,10),h0=k*H,rows=[0,1,2,3].map(t=>[t,h0-k*t]);
-  const tb=`<div class="tbw"><table class="tb"><tr><th>الزمن (ساعة)</th>${rows.map(r=>`<td>${r[0]}</td>`).join('')}</tr><tr><th>طول الشمعة (سم)</th>${rows.map(r=>`<td>${r[1]}</td>`).join('')}</tr></table></div>`;
-  if(lv===1){return NUM(`يبيّن الجدول طول شمعة مشتعلة كل ساعة. كم يصبح طولها بعد ٤ ساعات؟${tb}`,h0-4*k,[h0-3*k,4*k,h0-4],[`تقصر الشمعة ${k} سم كل ساعة.`,`${x(h0+' − 4 × '+k+' = '+(h0-4*k))} سم.`]);}
-  return NUM(`يبيّن الجدول طول شمعة مشتعلة كل ساعة. بعد كم ساعة من إشعالها تنتهي الشمعة تماماً؟${tb}`,H,[h0,H+1,H-1],[`تقصر الشمعة ${k} سم كل ساعة، وطولها في البداية ${h0} سم.`,`تنتهي بعد ${x(h0+' ÷ '+k+' = '+H)} ساعات.`]);
+  const tb=`<div class="tbw"><table class="tb"><tr><th>${tx('الزمن (ساعة)','Time (hours)')}</th>${rows.map(r=>`<td>${r[0]}</td>`).join('')}</tr><tr><th>${tx('طول الشمعة (سم)','Candle length (cm)')}</th>${rows.map(r=>`<td>${r[1]}</td>`).join('')}</tr></table></div>`;
+  if(lv===1){return NUM(tx(`يبيّن الجدول طول شمعة مشتعلة كل ساعة. كم يصبح طولها بعد ٤ ساعات؟${tb}`,`The table shows the length of a burning candle every hour. How long will it be after 4 hours?${tb}`),h0-4*k,[h0-3*k,4*k,h0-4],[tx(`تقصر الشمعة ${k} سم كل ساعة.`,`The candle gets ${k} cm shorter every hour.`),`${x(h0+' − 4 × '+k+' = '+(h0-4*k))} ${tx('سم','cm')}.`]);}
+  return NUM(tx(`يبيّن الجدول طول شمعة مشتعلة كل ساعة. بعد كم ساعة من إشعالها تنتهي الشمعة تماماً؟${tb}`,`The table shows the length of a burning candle every hour. How many hours after it is lit will the candle burn down completely?${tb}`),H,[h0,H+1,H-1],[tx(`تقصر الشمعة ${k} سم كل ساعة، وطولها في البداية ${h0} سم.`,`The candle gets ${k} cm shorter every hour, and it starts ${h0} cm long.`),tx(`تنتهي بعد ${x(h0+' ÷ '+k+' = '+H)} ساعات.`,`It burns down after ${x(h0+' ÷ '+k+' = '+H)} hours.`)]);
 }
-const CATS={
+const CATS=EN?{
+ 'mammals':['whale','bat','camel','dolphin','rabbit','gazelle'],'birds':['ostrich','penguin','falcon','pigeon','owl'],
+ 'reptiles':['spiny-tailed lizard','crocodile','turtle','snake','chameleon'],'metals':['iron','copper','aluminum','gold','silver'],
+ 'nonmetals':['sulfur','oxygen','carbon','nitrogen'],'physical changes':['melting ice','evaporating water','cutting paper','breaking glass','grinding wheat'],
+ 'chemical changes':['rusting iron','burning wood','cooking an egg','rotting fruit','baking a cake'],
+ 'renewable energy sources':['the sun','wind','flowing water','geothermal heat'],'nonrenewable energy sources':['oil','coal','natural gas']}:{
  'الثدييات':['الحوت','الخفاش','الجمل','الدلفين','الأرنب','الغزال'],'الطيور':['النعامة','البطريق','الصقر','الحمامة','البومة'],
  'الزواحف':['الضب','التمساح','السلحفاة','الثعبان','الحرباء'],'الفلزات':['الحديد','النحاس','الألمنيوم','الذهب','الفضة'],
  'اللافلزات':['الكبريت','الأكسجين','الكربون','النيتروجين'],'التغيرات الفيزيائية':['ذوبان الثلج','تبخر الماء','تقطيع الورق','كسر الزجاج','طحن القمح'],
  'التغيرات الكيميائية':['صدأ الحديد','احتراق الخشب','طهي البيض','تعفن الفاكهة','خبز الكعك'],
  'مصادر طاقة متجددة':['الشمس','الرياح','المياه الجارية','الحرارة الجوفية'],'مصادر طاقة غير متجددة':['النفط','الفحم الحجري','الغاز الطبيعي']};
-const CPAIRS=[[1,'الثدييات','الطيور'],[1,'الثدييات','الزواحف'],[1,'الطيور','الزواحف'],[2,'الفلزات','اللافلزات'],[2,'مصادر طاقة متجددة','مصادر طاقة غير متجددة'],[2,'مصادر طاقة غير متجددة','مصادر طاقة متجددة'],[3,'التغيرات الفيزيائية','التغيرات الكيميائية'],[3,'التغيرات الكيميائية','التغيرات الفيزيائية'],[3,'اللافلزات','الفلزات']];
+const CPAIRS=EN?[[1,'mammals','birds'],[1,'mammals','reptiles'],[1,'birds','reptiles'],[2,'metals','nonmetals'],[2,'renewable energy sources','nonrenewable energy sources'],[2,'nonrenewable energy sources','renewable energy sources'],[3,'physical changes','chemical changes'],[3,'chemical changes','physical changes'],[3,'nonmetals','metals']]
+ :[[1,'الثدييات','الطيور'],[1,'الثدييات','الزواحف'],[1,'الطيور','الزواحف'],[2,'الفلزات','اللافلزات'],[2,'مصادر طاقة متجددة','مصادر طاقة غير متجددة'],[2,'مصادر طاقة غير متجددة','مصادر طاقة متجددة'],[3,'التغيرات الفيزيائية','التغيرات الكيميائية'],[3,'التغيرات الكيميائية','التغيرات الفيزيائية'],[3,'اللافلزات','الفلزات']];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function gClass(lv){
   const [,A,B]=pick(CPAIRS.filter(p=>p[0]<=lv)), three=sample(CATS[A],3), odd=pick(CATS[B]);
-  return MC('أيّ مما يلي لا ينتمي إلى المجموعة نفسها؟',odd,three,[`${three.join('، ')}: من ${A}.`,`أما ${odd} فمن ${B}، فهو المختلف.`]);
+  return MC(tx('أيّ مما يلي لا ينتمي إلى المجموعة نفسها؟','Which of these does not belong in the same group as the others?'),EN?cap(odd):odd,three.map(o=>EN?cap(o):o),[tx(`${three.join('، ')}: من ${A}.`,`${cap(three.join(', '))}: all are ${A}.`),tx(`أما ${odd} فمن ${B}، فهو المختلف.`,`But ${odd} belongs to the ${B}, so it is the odd one out.`)]);
 }
 function gDens(lv){
-  const objs=['أ','ب','ج','د'].map(n=>({n})), fl=R(0,3);
+  const objs=tx(['أ','ب','ج','د'],['A','B','C','D']).map(n=>({n})), fl=R(0,3);
   objs.forEach((o,i)=>{ o.v=R(2,10)*5; o.m=i===fl?R(Math.ceil(o.v*0.4),o.v-2):R(o.v+3,o.v*3); });
-  const tb=`<div class="tbw"><table class="tb"><tr><th>الجسم</th>${objs.map(o=>`<td>${o.n}</td>`).join('')}</tr><tr><th>الكتلة (جم)</th>${objs.map(o=>`<td>${o.m}</td>`).join('')}</tr><tr><th>الحجم (سم³)</th>${objs.map(o=>`<td>${o.v}</td>`).join('')}</tr></table></div>`;
+  const tb=`<div class="tbw"><table class="tb"><tr><th>${tx('الجسم','Object')}</th>${objs.map(o=>`<td>${o.n}</td>`).join('')}</tr><tr><th>${tx('الكتلة (جم)','Mass (g)')}</th>${objs.map(o=>`<td>${o.m}</td>`).join('')}</tr><tr><th>${tx('الحجم (سم³)','Volume (cm³)')}</th>${objs.map(o=>`<td>${o.v}</td>`).join('')}</tr></table></div>`;
   const dd=o=>+(o.m/o.v).toFixed(2);
-  return MC(`كثافة الماء ١ جم/سم³. أي هذه الأجسام يطفو على سطح الماء؟${tb}`,`الجسم ${objs[fl].n}`,objs.filter((_,i)=>i!==fl).map(o=>`الجسم ${o.n}`),['الكثافة = الكتلة ÷ الحجم. يطفو الجسم إذا كانت كثافته أقل من كثافة الماء.',objs.map(o=>`${o.n}: ${x(o.m+' ÷ '+o.v+' ≈ '+dd(o))}`).join('، '),`الجسم ${objs[fl].n} وحده كثافته أقل من ١، فيطفو.`]);
+  return MC(tx(`كثافة الماء ١ جم/سم³. أي هذه الأجسام يطفو على سطح الماء؟${tb}`,`The density of water is 1 g/cm³. Which of these objects floats on water?${tb}`),`${tx('الجسم','Object')} ${objs[fl].n}`,objs.filter((_,i)=>i!==fl).map(o=>`${tx('الجسم','Object')} ${o.n}`),[tx('الكثافة = الكتلة ÷ الحجم. يطفو الجسم إذا كانت كثافته أقل من كثافة الماء.','Density = mass ÷ volume. An object floats if its density is less than the density of water.'),objs.map(o=>`${o.n}: ${x(o.m+' ÷ '+o.v+' ≈ '+dd(o))}`).join(SEP),tx(`الجسم ${objs[fl].n} وحده كثافته أقل من ١، فيطفو.`,`Only object ${objs[fl].n} has a density less than 1, so it floats.`)]);
 }
 
 /* ================= Section 3: mental flexibility ================= */
 function gOp(lv){
   const DEF=[
-   {lv:1,t:'نضرب العدد الأول في ٢ ثم نضيف العدد الثاني',f:(a,b)=>2*a+b,e:(a,b)=>`${a} × 2 + ${b}`},
-   {lv:1,t:'نجمع العددين ثم نضيف ١',f:(a,b)=>a+b+1,e:(a,b)=>`${a} + ${b} + 1`},
-   {lv:1,t:'نضرب العددين ثم نطرح العدد الثاني',f:(a,b)=>a*b-b,e:(a,b)=>`${a} × ${b} − ${b}`},
-   {lv:2,t:'نضرب العدد الأول في ٣ ثم نطرح العدد الثاني',f:(a,b)=>3*a-b,e:(a,b)=>`${a} × 3 − ${b}`},
-   {lv:2,t:'نضرب مجموع العددين في الفرق بينهما (الأول ناقص الثاني)',f:(a,b)=>(a+b)*(a-b),e:(a,b)=>`(${a} + ${b}) × (${a} − ${b})`},
-   {lv:3,t:'مربع العدد الأول ناقص العدد الثاني',f:(a,b)=>a*a-b,e:(a,b)=>`${a}² − ${b}`},
-   {lv:3,t:'حاصل ضرب العددين ناقص مجموعهما',f:(a,b)=>a*b-(a+b),e:(a,b)=>`${a} × ${b} − (${a} + ${b})`},
+   {lv:1,t:tx('نضرب العدد الأول في ٢ ثم نضيف العدد الثاني','multiply the first number by 2, then add the second number'),f:(a,b)=>2*a+b,e:(a,b)=>`${a} × 2 + ${b}`},
+   {lv:1,t:tx('نجمع العددين ثم نضيف ١','add the two numbers, then add 1'),f:(a,b)=>a+b+1,e:(a,b)=>`${a} + ${b} + 1`},
+   {lv:1,t:tx('نضرب العددين ثم نطرح العدد الثاني','multiply the two numbers, then subtract the second number'),f:(a,b)=>a*b-b,e:(a,b)=>`${a} × ${b} − ${b}`},
+   {lv:2,t:tx('نضرب العدد الأول في ٣ ثم نطرح العدد الثاني','multiply the first number by 3, then subtract the second number'),f:(a,b)=>3*a-b,e:(a,b)=>`${a} × 3 − ${b}`},
+   {lv:2,t:tx('نضرب مجموع العددين في الفرق بينهما (الأول ناقص الثاني)','multiply the sum of the two numbers by their difference (the first minus the second)'),f:(a,b)=>(a+b)*(a-b),e:(a,b)=>`(${a} + ${b}) × (${a} − ${b})`},
+   {lv:3,t:tx('مربع العدد الأول ناقص العدد الثاني','the square of the first number minus the second number'),f:(a,b)=>a*a-b,e:(a,b)=>`${a}² − ${b}`},
+   {lv:3,t:tx('حاصل ضرب العددين ناقص مجموعهما','the product of the two numbers minus their sum'),f:(a,b)=>a*b-(a+b),e:(a,b)=>`${a} × ${b} − (${a} + ${b})`},
   ];
   const d=pick(DEF.filter(z=>z.lv<=lv&&(lv===1||z.lv>=lv-1)));
-  const defl=`<div class="passage">العملية ${x('□ ◆ △')} تعني: ${d.t}.<br><span class="note">(العدد الأول هو الذي قبل ◆ والثاني بعدها)</span></div>`;
+  const defl=tx(`<div class="passage">العملية ${x('□ ◆ △')} تعني: ${d.t}.<br><span class="note">(العدد الأول هو الذي قبل ◆ والثاني بعدها)</span></div>`,`<div class="passage">The operation ${x('□ ◆ △')} means: ${d.t}.<br><span class="note">(The first number is the one before ◆, and the second is the one after it.)</span></div>`);
   const ok=v=>Number.isInteger(v)&&v>=0;
   if(lv===1||Math.random()<.4){
     let a,b; do{a=R(2,9);b=R(1,8)}while(a<=b||!ok(d.f(a,b)));
-    return NUM(`${defl}ما قيمة ${x(a+' ◆ '+b)}؟`,d.f(a,b),[d.f(b,a),a+b,a*b].filter(ok),[`نعوّض: العدد الأول ${a} والثاني ${b}.`,`${x(d.e(a,b)+' = '+d.f(a,b))}`,'انتبه للترتيب: تبديل العددين يغيّر الناتج غالباً.']);
+    return NUM(`${defl}${tx('ما قيمة','What is the value of')} ${x(a+' ◆ '+b)}${tx('؟','?')}`,d.f(a,b),[d.f(b,a),a+b,a*b].filter(ok),[tx(`نعوّض: العدد الأول ${a} والثاني ${b}.`,`Substitute: the first number is ${a} and the second is ${b}.`),`${x(d.e(a,b)+' = '+d.f(a,b))}`,tx('انتبه للترتيب: تبديل العددين يغيّر الناتج غالباً.','Watch the order: swapping the two numbers usually changes the result.')]);
   }
   let a,b,c,m,v; do{a=R(2,6);b=R(1,5);c=R(1,4);m=d.f(a,b);v=d.f(m,c)}while(!(m>c)||!ok(m)||!ok(v)||v>400||!ok(d.f(a,d.f(b,c))));
-  return NUM(`${defl}ما قيمة ${x('('+a+' ◆ '+b+') ◆ '+c)}؟`,v,[d.f(a,d.f(b,c)),m,d.f(c,m)],[`نبدأ بما داخل القوسين: ${x(d.e(a,b)+' = '+m)}`,`ثم: ${x(m+' ◆ '+c)} = ${x(d.e(m,c)+' = '+v)}`]);
+  return NUM(`${defl}${tx('ما قيمة','What is the value of')} ${x('('+a+' ◆ '+b+') ◆ '+c)}${tx('؟','?')}`,v,[d.f(a,d.f(b,c)),m,d.f(c,m)],[tx(`نبدأ بما داخل القوسين: `,`Start with what is inside the brackets: `)+x(d.e(a,b)+' = '+m),`${tx('ثم','Then')}: ${x(m+' ◆ '+c)} = ${x(d.e(m,c)+' = '+v)}`]);
 }
 function gSwap(lv){
   if(lv===2){
     let a,b,c; do{a=R(2,9);b=R(2,9);c=R(2,9)}while(new Set([a*b+c,a+b*c,a*(b+c),(a+b)*c]).size<4);
-    return NUM(`إذا كانت العلامة ${x('+')} تعني الضرب، والعلامة ${x('×')} تعني الجمع، فما قيمة ${x(a+' + '+b+' × '+c)}؟`,a*b+c,[a+b*c,a*(b+c),(a+b)*c],['نستبدل العلامات أولاً دون أن نحسب:',`${x(a+' + '+b+' × '+c)} تصبح ${x(a+' × '+b+' + '+c)}`,`نضرب قبل الجمع: ${x(a*b+' + '+c+' = '+(a*b+c))}`]);
+    return NUM(tx(`إذا كانت العلامة ${x('+')} تعني الضرب، والعلامة ${x('×')} تعني الجمع، فما قيمة ${x(a+' + '+b+' × '+c)}؟`,`If the sign ${x('+')} means multiplication and the sign ${x('×')} means addition, what is the value of ${x(a+' + '+b+' × '+c)}?`),a*b+c,[a+b*c,a*(b+c),(a+b)*c],[tx('نستبدل العلامات أولاً دون أن نحسب:','First swap the signs, without calculating anything:'),tx(`${x(a+' + '+b+' × '+c)} تصبح ${x(a+' × '+b+' + '+c)}`,`${x(a+' + '+b+' × '+c)} becomes ${x(a+' × '+b+' + '+c)}`),tx(`نضرب قبل الجمع: `,`Multiply before adding: `)+x(a*b+' + '+c+' = '+(a*b+c))]);
   }
   let a,b,c,d,v; do{a=R(5,20);b=R(2,6);c=R(2,6);d=R(1,9);v=a+b*c-d}while(v<0||a*b-c+d===v);
-  return NUM(`إذا كانت ${x('×')} تعني الجمع، و${x('−')} تعني الضرب، و${x('+')} تعني الطرح، فما قيمة ${x(a+' × '+b+' − '+c+' + '+d)}؟`,v,[a*b-c+d,(a+b)*c-d,a+b*(c-d)].filter(z=>z>=0),['نستبدل كل علامة بمعناها الجديد:',`${x(a+' + '+b+' × '+c+' − '+d)}`,`نضرب أولاً: ${x(b+' × '+c+' = '+b*c)}، ثم من اليسار لليمين: ${x(a+' + '+b*c+' − '+d+' = '+v)}`]);
+  return NUM(tx(`إذا كانت ${x('×')} تعني الجمع، و${x('−')} تعني الضرب، و${x('+')} تعني الطرح، فما قيمة ${x(a+' × '+b+' − '+c+' + '+d)}؟`,`If ${x('×')} means addition, ${x('−')} means multiplication, and ${x('+')} means subtraction, what is the value of ${x(a+' × '+b+' − '+c+' + '+d)}?`),v,[a*b-c+d,(a+b)*c-d,a+b*(c-d)].filter(z=>z>=0),[tx('نستبدل كل علامة بمعناها الجديد:','Replace each sign with its new meaning:'),`${x(a+' + '+b+' × '+c+' − '+d)}`,tx(`نضرب أولاً: ${x(b+' × '+c+' = '+b*c)}، ثم من اليسار لليمين: `,`Multiply first: ${x(b+' × '+c+' = '+b*c)}, then work from left to right: `)+x(a+' + '+b*c+' − '+d+' = '+v)]);
 }
-const WORDS=['قلم','شمس','نهر','جبل','بحر','ورد','نجم','قمر','علم','حبل','فرس','مطر','سمك','عسل','لبن','خبز','زيت','ريش','وطن','سفر','ثلج','رمل','صقر','غيم','طفل','حصن','ذهب','عنب','تمر','شجر','خيل','دفتر','مسجد'];
+const WORDS=EN?['PEN','SUN','RIVER','HILL','SEA','ROSE','STAR','MOON','FLAG','ROPE','HORSE','RAIN','FISH','HONEY','MILK','BREAD','OIL','NEST','HOME','TRIP','SNOW','SAND','HAWK','CLOUD','CHILD','FORT','GOLD','GRAPE','DATE','TREE','BOOK','DESK','LAMP']
+ :['قلم','شمس','نهر','جبل','بحر','ورد','نجم','قمر','علم','حبل','فرس','مطر','سمك','عسل','لبن','خبز','زيت','ريش','وطن','سفر','ثلج','رمل','صقر','غيم','طفل','حصن','ذهب','عنب','تمر','شجر','خيل','دفتر','مسجد'];
+const Q1=tx('«','“'), Q2=tx('»','”');
 function gCode(lv){
   const [w1,w2]=sample(WORDS,2), L=w=>[...w], pos=c=>ABC.indexOf(c);
   if(lv===1){
     const c1=L(w1).map(c=>pos(c)+1),c2=L(w2).map(c=>pos(c)+1);
     const alt=[L(w2).map(c=>pos(c)+2),c2.slice().reverse(),L(w2).map(c=>pos(c))].map(a=>codesHTML(a));
-    return MC(`نرمز لكل حرف برقم ترتيبه في الحروف الهجائية. كلمة «${w1}» ترمز هكذا: ${codesHTML(c1)}<br>فكيف نرمز لكلمة «${w2}»؟${strip()}`,codesHTML(c2),alt.filter(a=>a!==codesHTML(c2)),[`في كلمة «${w1}»: ${L(w1).map((c,i)=>`${c} = ${c1[i]}`).join('، ')}.`,`نطبق القاعدة نفسها على «${w2}»: ${L(w2).map((c,i)=>`${c} = ${c2[i]}`).join('، ')}.`,'انتبه لترتيب الحروف: الرمز يُقرأ بترتيب حروف الكلمة نفسه.'],'txt');
+    return MC(tx(`نرمز لكل حرف برقم ترتيبه في الحروف الهجائية. كلمة «${w1}» ترمز هكذا: ${codesHTML(c1)}<br>فكيف نرمز لكلمة «${w2}»؟${strip()}`,`Each letter is coded by its position in the alphabet. The word “${w1}” is coded like this: ${codesHTML(c1)}<br>How is the word “${w2}” coded?${strip()}`),codesHTML(c2),alt.filter(a=>a!==codesHTML(c2)),[tx(`في كلمة «${w1}»: ${L(w1).map((c,i)=>`${c} = ${c1[i]}`).join('، ')}.`,`In the word “${w1}”: ${L(w1).map((c,i)=>`${c} = ${c1[i]}`).join(', ')}.`),tx(`نطبق القاعدة نفسها على «${w2}»: ${L(w2).map((c,i)=>`${c} = ${c2[i]}`).join('، ')}.`,`Apply the same rule to “${w2}”: ${L(w2).map((c,i)=>`${c} = ${c2[i]}`).join(', ')}.`),tx('انتبه لترتيب الحروف: الرمز يُقرأ بترتيب حروف الكلمة نفسه.','Watch the order: the code follows the same order as the letters of the word.')],'txt');
   }
-  const k=lv===2?R(1,2):R(2,3), sh=(w,s)=>L(w).map(c=>ABC[(pos(c)+s+28)%28]);
+  const k=lv===2?R(1,2):R(2,3), sh=(w,s)=>L(w).map(c=>ABC[(pos(c)+s+NL)%NL]);
   const sp=a=>codesHTML(a);
   if(lv===3&&Math.random()<.5){
     const enc=sh(w2,k);
-    return MC(`في لغة سرية يُكتب كل حرف بالحرف الذي يليه بـ${k} مواضع في الترتيب الهجائي، فتُكتب «${w1}» هكذا: ${sp(sh(w1,k))}<br>ما الكلمة التي كُتبت هكذا: ${sp(enc)}؟${strip()}`,sp(L(w2)),[sp(sh(w2,2*k)),sp(sh(w2,1)),sp(L(w2).slice().reverse())].filter(a=>a!==sp(L(w2))),[`للتشفير نتقدم ${k} مواضع، إذن لفك الرمز نرجع ${k} مواضع.`,`${enc.map((c,i)=>`${c} ← ${L(w2)[i]}`).join('، ')}`,`الكلمة هي «${w2}».`],'txt');
+    return MC(tx(`في لغة سرية يُكتب كل حرف بالحرف الذي يليه بـ${k} مواضع في الترتيب الهجائي، فتُكتب «${w1}» هكذا: ${sp(sh(w1,k))}<br>ما الكلمة التي كُتبت هكذا: ${sp(enc)}؟${strip()}`,`In a secret language, each letter is written as the letter ${k} places after it in the alphabet, so “${w1}” is written like this: ${sp(sh(w1,k))}<br>Which word was written like this: ${sp(enc)}?${strip()}`),sp(L(w2)),[sp(sh(w2,2*k)),sp(sh(w2,1)),sp(L(w2).slice().reverse())].filter(a=>a!==sp(L(w2))),[tx(`للتشفير نتقدم ${k} مواضع، إذن لفك الرمز نرجع ${k} مواضع.`,`To encode, we move forward ${k} places, so to decode we move back ${k} places.`),`${enc.map((c,i)=>`${c} ${FWD} ${L(w2)[i]}`).join(SEP)}`,tx(`الكلمة هي «${w2}».`,`The word is “${w2}”.`)],'txt');
   }
-  return MC(`في لغة سرية يُكتب كل حرف بحرف آخر حسب قاعدة ثابتة. تُكتب «${w1}» هكذا: ${sp(sh(w1,k))}<br>كيف تُكتب «${w2}»؟${strip()}`,sp(sh(w2,k)),[sp(sh(w2,k+1)),sp(sh(w2,-k)),sp(sh(w2,k).reverse())].filter(a=>a!==sp(sh(w2,k))),[`نقارن «${w1}» برمزها: ${L(w1).map((c,i)=>`${c} ← ${sh(w1,k)[i]}`).join('، ')}. كل حرف تقدّم ${k} ${k===1?'موضع':'مواضع'} في الترتيب الهجائي.`,`نطبّق القاعدة على «${w2}»: ${L(w2).map((c,i)=>`${c} ← ${sh(w2,k)[i]}`).join('، ')}.`],'txt');
+  return MC(tx(`في لغة سرية يُكتب كل حرف بحرف آخر حسب قاعدة ثابتة. تُكتب «${w1}» هكذا: ${sp(sh(w1,k))}<br>كيف تُكتب «${w2}»؟${strip()}`,`In a secret language, each letter is replaced by another letter following a fixed rule. “${w1}” is written like this: ${sp(sh(w1,k))}<br>How is “${w2}” written?${strip()}`),sp(sh(w2,k)),[sp(sh(w2,k+1)),sp(sh(w2,-k)),sp(sh(w2,k).reverse())].filter(a=>a!==sp(sh(w2,k))),[tx(`نقارن «${w1}» برمزها: ${L(w1).map((c,i)=>`${c} ← ${sh(w1,k)[i]}`).join('، ')}. كل حرف تقدّم ${k} ${k===1?'موضع':'مواضع'} في الترتيب الهجائي.`,`Compare “${w1}” with its code: ${L(w1).map((c,i)=>`${c} → ${sh(w1,k)[i]}`).join(', ')}. Each letter has moved ${k} ${k===1?'place':'places'} forward in the alphabet.`),tx(`نطبّق القاعدة على «${w2}»: ${L(w2).map((c,i)=>`${c} ← ${sh(w2,k)[i]}`).join('، ')}.`,`Apply the rule to “${w2}”: ${L(w2).map((c,i)=>`${c} → ${sh(w2,k)[i]}`).join(', ')}.`)],'txt');
 }
 function gLet(lv){
-  let p, rule;
-  if(lv===1){const s=R(2,3),a=R(0,27-5*s);p=[0,1,2,3,4,5].map(i=>a+i*s);rule=[`نتخطى ${s-1} ${s-1===1?'حرفاً':'حرفين'} في كل مرة (نتقدم ${s} مواضع).`];}
-  else if(lv===2){const a=R(0,8);p=[a];for(let i=1;i<6;i++)p.push(p[i-1]+i);rule=['نتقدم موضعاً، ثم موضعين، ثم ثلاثة، ثم أربعة... (التقدم يزيد واحداً كل مرة).','الخطوة التالية تقدم ٥ مواضع.'];}
-  else {if(Math.random()<.5){const s=R(2,4),a=R(5*s,27);p=[0,1,2,3,4,5].map(i=>a-i*s);rule=[`نرجع ${s} مواضع في كل مرة (عكس الترتيب الهجائي).`];}
-   else{const a=R(0,4),b=R(23,27);p=[a,b,a+2,b-2,a+4,b-4];rule=['هما متتابعتان متداخلتان: حروف المواقع الفردية تتقدم من أول الحروف بخطوتين، وحروف المواقع الزوجية ترجع من آخرها بخطوتين.','المطلوب في موقع زوجي، فنرجع خطوتين.'];}}
-  const L=p.map(i=>ABC[i]), ans=L[5], w=[...new Set([p[5]+1,p[5]-1,p[4]+1,p[5]+2,p[5]-2,p[4]-1,p[5]+3])].filter(i=>i>=0&&i<28&&i!==p[5]).map(i=>ABC[i]);
-  return MC(`ما الحرف التالي في هذه السلسلة؟ ${seqHTML(L.slice(0,5))}${strip()}`,ans,w,[...rule,`الحرف التالي هو «${ans}».`]);
+  let p, rule; const Z=NL-1;
+  if(lv===1){const s=R(2,3),a=R(0,Z-5*s);p=[0,1,2,3,4,5].map(i=>a+i*s);rule=[tx(`نتخطى ${s-1} ${s-1===1?'حرفاً':'حرفين'} في كل مرة (نتقدم ${s} مواضع).`,`We skip ${s-1} ${s-1===1?'letter':'letters'} each time (moving forward ${s} places).`)];}
+  else if(lv===2){const a=R(0,8);p=[a];for(let i=1;i<6;i++)p.push(p[i-1]+i);rule=[tx('نتقدم موضعاً، ثم موضعين، ثم ثلاثة، ثم أربعة... (التقدم يزيد واحداً كل مرة).','Move forward one place, then two, then three, then four… (the step grows by one each time).'),tx('الخطوة التالية تقدم ٥ مواضع.','The next step moves forward 5 places.')];}
+  else {if(Math.random()<.5){const s=R(2,4),a=R(5*s,Z);p=[0,1,2,3,4,5].map(i=>a-i*s);rule=[tx(`نرجع ${s} مواضع في كل مرة (عكس الترتيب الهجائي).`,`Move back ${s} places each time (backward through the alphabet).`)];}
+   else{const a=R(0,4),b=R(Z-4,Z);p=[a,b,a+2,b-2,a+4,b-4];rule=[tx('هما متتابعتان متداخلتان: حروف المواقع الفردية تتقدم من أول الحروف بخطوتين، وحروف المواقع الزوجية ترجع من آخرها بخطوتين.','These are two series woven together: the letters in the odd positions move forward from the start of the alphabet two places at a time, and the letters in the even positions move back from the end of the alphabet two places at a time.'),tx('المطلوب في موقع زوجي، فنرجع خطوتين.','The missing letter is in an even position, so we move back two places.')];}}
+  const L=p.map(i=>ABC[i]), ans=L[5], w=[...new Set([p[5]+1,p[5]-1,p[4]+1,p[5]+2,p[5]-2,p[4]-1,p[5]+3])].filter(i=>i>=0&&i<NL&&i!==p[5]).map(i=>ABC[i]);
+  return MC(`${tx('ما الحرف التالي في هذه السلسلة؟','What is the next letter in this series?')} ${seqHTML(L.slice(0,5))}${strip()}`,ans,w,[...rule,tx(`الحرف التالي هو «${ans}».`,`The next letter is “${ans}”.`)]);
 }
 function gArrow(lv){
   const st=lv===1?pick([90,-90]):pick([45,-45,135,90]), a0=pick([0,45,90,180,270]);
@@ -578,21 +613,32 @@ function gArrow(lv){
   const W=[arrowSVG(A(5),useDots?d0+4:0),arrowSVG(A(3),useDots?d0+4:0),arrowSVG((A(4)+180)%360,useDots?d0+4:0)];
   if(useDots) W[2]=arrowSVG(A(4),d0+3);
   const dirw=st>0?'مع':'عكس';
-  return MC(`ما الشكل التالي في السلسلة؟${figs([0,1,2,3].map(i=>[fig(i),'']))}`,correct,W,[`يدور السهم ${Math.abs(st)}° ${dirw} اتجاه عقارب الساعة في كل خطوة.`,...(useDots?['ويزداد عدد النقاط نقطة واحدة في كل خطوة، فيجب أن يتحقق التغيران معاً.']:[]),'نطبّق التغيير على الشكل الأخير لنحصل على الشكل التالي.'],'fig');
+  return MC(tx('ما الشكل التالي في السلسلة؟','What is the next shape in the series?')+figs([0,1,2,3].map(i=>[fig(i),''])),correct,W,[tx(`يدور السهم ${Math.abs(st)}° ${dirw} اتجاه عقارب الساعة في كل خطوة.`,`The arrow turns ${Math.abs(st)}° ${st>0?'clockwise':'counterclockwise'} at each step.`),...(useDots?[tx('ويزداد عدد النقاط نقطة واحدة في كل خطوة، فيجب أن يتحقق التغيران معاً.','The number of dots also goes up by one at each step, so both changes must happen together.')]:[]),tx('نطبّق التغيير على الشكل الأخير لنحصل على الشكل التالي.','Apply the change to the last shape to get the next one.')],'fig');
 }
 function gOdd(lv){
   if(lv===1){
     const n=R(3,6),m=pick([n-1,n+1].filter(v=>v>=3&&v<=7)), sh=[0,1,2].map(()=>polySVG(n,R(0,60),0.75+Math.random()*.3));
     const odd=polySVG(m,R(0,60),0.75+Math.random()*.3);
-    return MC('أيّ الأشكال يختلف عن البقية؟',odd,sh,[`ثلاثة أشكال لكل منها ${n} أضلاع، حتى لو اختلف حجمها أو اتجاهها.`,`الشكل المختلف له ${m} أضلاع.`],'fig');
+    return MC(tx('أيّ الأشكال يختلف عن البقية؟','Which shape is different from the others?'),odd,sh,[tx(`ثلاثة أشكال لكل منها ${n} أضلاع، حتى لو اختلف حجمها أو اتجاهها.`,`Three of the shapes each have ${n} sides, even though their size or direction is different.`),tx(`الشكل المختلف له ${m} أضلاع.`,`The odd shape has ${m} sides.`)],'fig');
   }
   const ns=sample([3,4,5,6,7],4), oi=R(0,3);
   const S=ns.map((n,i)=>polySVG(n,R(0,40),.85,i===oi?pick([n-1,n+1]):n));
-  return MC('أيّ الأشكال يختلف عن البقية؟',S[oi],S.filter((_,i)=>i!==oi),['الأشكال مختلفة في عدد أضلاعها، فالقاعدة ليست في الشكل نفسه.','في ثلاثة منها عدد النقاط داخل الشكل يساوي عدد أضلاعه.',`أما المختلف فعدد نقاطه لا يساوي عدد أضلاعه (${ns[oi]} أضلاع).`],'fig');
+  return MC(tx('أيّ الأشكال يختلف عن البقية؟','Which shape is different from the others?'),S[oi],S.filter((_,i)=>i!==oi),[tx('الأشكال مختلفة في عدد أضلاعها، فالقاعدة ليست في الشكل نفسه.','The shapes have different numbers of sides, so the rule is not about the shape itself.'),tx('في ثلاثة منها عدد النقاط داخل الشكل يساوي عدد أضلاعه.','In three of them, the number of dots inside the shape equals its number of sides.'),tx(`أما المختلف فعدد نقاطه لا يساوي عدد أضلاعه (${ns[oi]} أضلاع).`,`In the odd one out, the number of dots does not match its number of sides (${ns[oi]} sides).`)],'fig');
 }
 
-/* ================= Section 4: verbal & reading ================= */
-const REL=[
+/* ================= Section 4: verbal & reading =================
+   Arabic and English each have their own word lists and passages: the English ones test the same skills in English. */
+const REL=EN?[
+ {lv:1,n:'a tool and what it is used for',p:[['scissors','cutting'],['pen','writing'],['key','opening'],['eraser','erasing'],['saw','sawing'],['needle','sewing'],['broom','sweeping']]},
+ {lv:1,n:'opposites',sym:1,p:[['tall','short'],['hot','cold'],['fast','slow'],['strong','weak'],['light','darkness'],['up','down'],['rich','poor']]},
+ {lv:1,n:'an animal and its home',p:[['bee','hive'],['bird','nest'],['lion','den'],['rabbit','burrow'],['horse','stable']]},
+ {lv:1,n:'an animal and its sound',p:[['lion','roar'],['horse','neigh'],['wolf','howl'],['dog','bark'],['dove','coo']]},
+ {lv:1,n:'a part and the whole it belongs to',p:[['finger','hand'],['page','book'],['branch','tree'],['wheel','car'],['letter','word']]},
+ {lv:1,n:'a young animal and the adult animal',p:[['cub','lion'],['foal','horse'],['puppy','dog'],['calf','cow'],['lamb','sheep'],['chick','hen']]},
+ {lv:2,n:'a worker and their workplace',p:[['doctor','hospital'],['teacher','school'],['baker','bakery'],['farmer','farm'],['judge','court'],['pharmacist','pharmacy']]},
+ {lv:2,n:'a raw material and something made from it',p:[['wheat','bread'],['grapes','raisins'],['milk','cheese'],['cotton','cloth'],['sand','glass'],['wool','sweater']]},
+ {lv:2,n:'a quantity and its unit of measurement',p:[['length','meter'],['mass','kilogram'],['time','second'],['capacity','liter'],['temperature','degree']]},
+]:[
  {lv:1,n:'أداة واستعمالها',p:[['مقص','قص'],['قلم','كتابة'],['مفتاح','فتح'],['ممحاة','مسح'],['منشار','نشر'],['إبرة','خياطة'],['مكنسة','كنس']]},
  {lv:1,n:'ضدّان',sym:1,p:[['طويل','قصير'],['حار','بارد'],['سريع','بطيء'],['قوي','ضعيف'],['نور','ظلام'],['صعود','نزول'],['غني','فقير']]},
  {lv:1,n:'حيوان ومسكنه',p:[['نحلة','خلية'],['طائر','عش'],['أسد','عرين'],['أرنب','جحر'],['حصان','إسطبل']]},
@@ -608,23 +654,47 @@ function gAna(lv){
   const pr=p=>`${p[0]} : ${p[1]}`;
   const others=sample(rs.filter(o=>o!==r),3).map(o=>pr(pick(o.p)));
   const wr=lv>=2&&!r.sym?[pr([c[1],c[0]]),...others]:others;
-  return MC(`«${pr(s)}» تشبه:`,pr(c),wr,[`العلاقة في «${pr(s)}»: ${r.n}.`,`نبحث عن زوج بالعلاقة نفسها وبالترتيب نفسه: «${pr(c)}».`,...(lv>=2&&!r.sym?[`«${c[1]} : ${c[0]}» فيه العلاقة نفسها لكن بترتيب معكوس، فلا يصح.`]:[])]);
+  return MC(tx(`«${pr(s)}» تشبه:`,`“${pr(s)}” is like:`),pr(c),wr,[tx(`العلاقة في «${pr(s)}»: ${r.n}.`,`The relationship in “${pr(s)}”: ${r.n}.`),tx(`نبحث عن زوج بالعلاقة نفسها وبالترتيب نفسه: «${pr(c)}».`,`Look for a pair with the same relationship, in the same order: “${pr(c)}”.`),...(lv>=2&&!r.sym?[tx(`«${c[1]} : ${c[0]}» فيه العلاقة نفسها لكن بترتيب معكوس، فلا يصح.`,`“${c[1]} : ${c[0]}” has the same relationship but in reverse order, so it is not correct.`)]:[])]);
 }
-const SA=[
+/* [level, word, synonym, antonym] */
+const SA=EN?[
+ [1,'brave','bold','cowardly'],[1,'generous','giving','stingy'],[1,'happy','glad','sad'],[1,'quick','fast','slow'],[1,'bright','shining','dark'],[1,'near','close','far'],[1,'ancient','old','modern'],[1,'clever','smart','foolish'],
+ [2,'calm','peaceful','noisy'],[2,'sturdy','strong','fragile'],[2,'plentiful','abundant','scarce'],[2,'difficult','hard','easy'],[2,'alert','attentive','careless'],[2,'diligent','hardworking','lazy'],
+ [3,'evident','clear','vague'],[3,'concise','brief','lengthy'],[3,'minute','tiny','enormous'],[3,'humble','modest','arrogant'],[3,'steadfast','firm','fickle'],[3,'courteous','polite','rude']]
+:[
  [1,'شجاع','جريء','جبان'],[1,'كريم','سخي','بخيل'],[1,'سعيد','مسرور','حزين'],[1,'سريع','عاجل','بطيء'],[1,'مضيء','منير','مظلم'],[1,'قريب','دانٍ','بعيد'],[1,'قديم','عتيق','حديث'],[1,'ذكي','فطن','غبي'],
  [2,'هادئ','ساكن','صاخب'],[2,'متين','قوي','هش'],[2,'وفير','غزير','شحيح'],[2,'عسير','صعب','يسير'],[2,'يقظ','منتبه','غافل'],[2,'مثابر','مجتهد','متكاسل'],
  [3,'جليّ','واضح','غامض'],[3,'وجيز','مختصر','مطوّل'],[3,'ضئيل','قليل','جسيم'],[3,'متواضع','بسيط','متكبّر'],[3,'ثابت','راسخ','متقلّب'],[3,'جَزِل','وفير','زهيد']];
 function gSA(lv){
   const pool=SA.filter(e=>e[0]<=lv), e=pick(pool), syn=Math.random()<.5;
   const others=sample(pool.filter(o=>o!==e),2).map(o=>pick([o[2],o[3]]));
+  if(EN) return MC(`What is the ${syn?'synonym':'antonym (opposite)'} of the word “${e[1]}”?`,syn?e[2]:e[3],[syn?e[3]:e[2],...others],[`${syn?'A synonym is a word with the same meaning':'An antonym is a word with the opposite meaning'}.`,`The ${syn?'synonym':'antonym'} of “${e[1]}” is “${syn?e[2]:e[3]}”, while “${syn?e[3]:e[2]}” is its ${syn?'antonym':'synonym'}. That is a common trap.`]);
   return MC(`ما ${syn?'مرادف':'ضد'} كلمة «${e[1]}»؟`,syn?e[2]:e[3],[syn?e[3]:e[2],...others],[`${syn?'المرادف كلمة بالمعنى نفسه':'الضد كلمة بالمعنى المعاكس'}.`,`«${e[1]}» ${syn?'مرادفها':'ضدها'} «${syn?e[2]:e[3]}»، أما «${syn?e[3]:e[2]}» فهي ${syn?'ضدها':'مرادفها'} — وهو فخ شائع.`]);
 }
-const WC={'الفواكه':['تفاح','موز','برتقال','عنب','مانجو','رمان'],'الخضروات':['جزر','خيار','بطاطس','باذنجان','كوسا'],'وسائل النقل':['سيارة','قطار','طائرة','سفينة','حافلة'],'الأثاث':['كرسي','طاولة','سرير','خزانة'],'المشاعر':['فرح','حزن','غضب','خوف','دهشة'],'أدوات المطبخ':['ملعقة','قِدر','سكين','مقلاة'],'الصفات الحميدة':['الصدق','الأمانة','الكرم','التواضع'],'الصفات الذميمة':['الكذب','البخل','الغرور','الخيانة']};
+/* word groups; groups marked q (qualities) are left out of level 1 */
+const WC=EN?{'fruits':['apple','banana','orange','grapes','mango','pomegranate'],'vegetables':['carrot','cucumber','potato','eggplant','zucchini'],'means of transport':['car','train','plane','ship','bus'],'furniture':['chair','table','bed','wardrobe'],'feelings':['joy','sadness','anger','fear','surprise'],'kitchen tools':['spoon','pot','knife','frying pan'],'good qualities':['honesty','trustworthiness','generosity','humility'],'bad qualities':['lying','stinginess','arrogance','betrayal']}
+ :{'الفواكه':['تفاح','موز','برتقال','عنب','مانجو','رمان'],'الخضروات':['جزر','خيار','بطاطس','باذنجان','كوسا'],'وسائل النقل':['سيارة','قطار','طائرة','سفينة','حافلة'],'الأثاث':['كرسي','طاولة','سرير','خزانة'],'المشاعر':['فرح','حزن','غضب','خوف','دهشة'],'أدوات المطبخ':['ملعقة','قِدر','سكين','مقلاة'],'الصفات الحميدة':['الصدق','الأمانة','الكرم','التواضع'],'الصفات الذميمة':['الكذب','البخل','الغرور','الخيانة']};
 function gOddW(lv){
-  const ks=Object.keys(WC).filter(k=>lv>1||!k.startsWith('الصفات')), [A,B]=sample(ks,2), three=sample(WC[A],3), odd=pick(WC[B]);
-  return MC('أيّ الكلمات لا تنتمي إلى المجموعة؟',odd,three,[`${three.join('، ')}: من ${A}.`,`«${odd}» من ${B}.`]);
+  const ks=Object.keys(WC).filter(k=>lv>1||!(EN?/qualities$/.test(k):k.startsWith('الصفات'))), [A,B]=sample(ks,2), three=sample(WC[A],3), odd=pick(WC[B]);
+  return MC(tx('أيّ الكلمات لا تنتمي إلى المجموعة؟','Which word does not belong in the group?'),odd,three,[tx(`${three.join('، ')}: من ${A}.`,`${cap(three.join(', '))}: all are ${A}.`),tx(`«${odd}» من ${B}.`,`“${odd}” belongs to ${B}.`)]);
 }
-const CMP=[
+const CMP=EN?[
+ [1,'We carry an umbrella when the weather is ____ to keep ourselves from getting wet.','rainy',['dry','sunny','calm'],'An umbrella protects us from rain, and the sentence mentions getting wet.'],
+ [1,'A camel can cross the desert for days without ____.','drinking',['walking','seeing','breathing'],'The camel is known for being able to go without water. No living thing can survive without breathing.'],
+ [1,'The more workers a factory has, the ____ time it needs to finish the same job.','less',['more','same','double'],'More workers share the work, so they need less time.'],
+ [1,'The ____ student reviews the lessons every day, so the test is not frightening.','hardworking',['lazy','absent','late'],'Reviewing every day is what a hardworking student does.'],
+ [1,'The sun rises in the morning, and the moon usually appears at ____.','night',['noon','mid-morning','lunchtime'],'The sentence pairs the sun with the morning, and the moon with the night.'],
+ [2,'Even though the path was difficult, the climbers ____ the top.','reached',['avoided','missed','abandoned'],'“Even though” points to a result that happens in spite of the difficulty, which here means success.'],
+ [2,'Water is essential for life; ____, we must not waste it.','therefore',['however','although','yet'],'The second part is a result of the first, so we need a word that shows a result.'],
+ [2,'Getting enough sleep is ____ for a healthy body and mind.','essential',['harmful','impossible','strange'],'The sentence means that enough sleep is important for health.'],
+ [2,'Just as fuel runs a car, ____ gives the body energy.','food',['shade','clothing','sound'],'A comparison: fuel is to a car as food is to the body.'],
+ [2,'If all birds have feathers, and the falcon is a bird, then the falcon ____.','has feathers',['has no feathers','cannot fly','might not have feathers'],'What is true of all birds is true of the falcon, because it is a bird.'],
+ [3,'The decision was ____; the team had studied it from every angle before making it.','well considered',['hasty','random','sudden'],'The part after the semicolon explains the part before it: studying it from every angle means a well-considered decision.'],
+ [3,'It is not enough to have information; you also need to ____ it to solve problems.','apply',['forget','hide','ignore'],'“It is not enough … you also need” asks for a step beyond having the information, which is using it.'],
+ [3,'Deserts get very little rain, ____ their plants have adapted to dry conditions.','and so',['but','whereas','even though'],'The plants adapting is a result of the scarce rain.'],
+ [3,'If some students are athletes, and all athletes are active, then ____.','some students are active',['all students are active','no students are active','all active people are students'],'The students who are athletes (some of the students) are active, and we know nothing about the other students.'],
+ [3,'A ____ person admits a mistake and works to fix it.','responsible',['reckless','arrogant','hesitant'],'Admitting a mistake and fixing it is a sign of responsibility.'],
+]:[
  [1,'نحمل المظلة حين يكون الجو ____ لنحمي أنفسنا من البلل.','ممطراً',['جافاً','مشمساً','هادئاً'],'المظلة تحمي من المطر، والجملة تذكر البلل.'],
  [1,'يستطيع الجمل أن يقطع الصحراء أياماً دون أن ____.','يشرب',['يمشي','يرى','يتنفس'],'الجمل معروف بتحمّل العطش؛ ولا يمكن لكائن أن يعيش دون أن يتنفس.'],
  [1,'كلما زاد عدد العمال في المصنع، ____ الوقت اللازم لإنجاز العمل نفسه.','قلّ',['زاد','ثبت','تضاعف'],'العمال الأكثر يتقاسمون العمل، فيحتاجون وقتاً أقل.'],
@@ -641,8 +711,35 @@ const CMP=[
  [3,'إذا كان بعض الطلاب رياضيين، وكل الرياضيين نشيطين، فإن ____.','بعض الطلاب نشيطون',['كل الطلاب نشيطون','لا أحد من الطلاب نشيط','كل النشيطين طلاب'],'الطلاب الرياضيون (وهم بعض الطلاب) نشيطون، ولا نعرف شيئاً عن بقية الطلاب.'],
  [3,'الشخص ____ يعترف بخطئه ويعمل على إصلاحه.','المسؤول',['المتهوّر','المتعالي','المتردد'],'الاعتراف بالخطأ وإصلاحه صفة المسؤولية.'],
 ];
-function gCmp(lv){ const e=pick(CMP.filter(c=>c[0]<=lv&&c[0]>=lv-1)); return MC(`اختر الكلمة المناسبة لإكمال الجملة:<div class="passage">${e[1].replace('____','<b style="color:var(--accent)">______</b>')}</div>`,e[2],e[3],[e[4],`الجملة كاملة: ${e[1].replace('____','<b>'+e[2]+'</b>')}`],'txt'); }
-const PAS=[
+function gCmp(lv){ const e=pick(CMP.filter(c=>c[0]<=lv&&c[0]>=lv-1)); return MC(`${tx('اختر الكلمة المناسبة لإكمال الجملة:','Choose the word that best completes the sentence:')}<div class="passage">${e[1].replace('____','<b style="color:var(--accent)">______</b>')}</div>`,e[2],e[3],[e[4],`${tx('الجملة كاملة','The complete sentence')}: ${e[1].replace('____','<b>'+e[2]+'</b>')}`],'txt'); }
+const PAS=EN?[
+ {lv:1,t:'The worker bee leaves the hive in the morning to look for flowers. When it lands on a flower, it sucks up the sweet nectar, and a fine yellow dust called pollen sticks to its body. When the bee moves on to another flower, it carries some of this pollen with it, which helps the flower make fruit. So the bee does not only make honey; it also helps farmers get a plentiful harvest.',
+  q:[['What is the main idea of the passage?','Bees do two useful things: they make honey and they help plants make fruit',['Bees leave the hive only in the morning','Pollen is yellow','Farmers make honey'],'The last sentence brings the idea together: the bee does not only make honey, it also helps plants make fruit. The other choices are details or mistakes.'],
+     ['What sticks to the bee’s body when it lands on a flower?','Pollen',['Nectar','Honey','Wax'],'The passage says: “a fine yellow dust called pollen sticks to its body.” The nectar is what the bee sucks up.'],
+     ['In the passage, the word “plentiful” means:','large in amount',['small in amount','late','tiny'],'A plentiful harvest is a large harvest.']]},
+ {lv:1,t:'The camel has lived in the desert for thousands of years, and its features have helped it adapt to the desert’s heat and dryness. Its feet are wide and soft, so they do not sink into the sand. Its long eyelashes protect its eyes from dust, and it can close its nostrils when sandstorms blow. As for its hump, the camel stores fat there, which its body uses when food is scarce.',
+  q:[['Why don’t a camel’s feet sink into the sand?','Because they are wide and soft',['Because they are long','Because it walks slowly','Because its hump is big'],'The passage says: “Its feet are wide and soft, so they do not sink into the sand.”'],
+     ['According to the passage, what does the camel store in its hump?','Fat',['Water','Sand','Air'],'The passage mentions fat. Many people think it is water, but the question asks what the passage says.'],
+     ['The best title for the passage is:','The camel and how it adapts to the desert',['Sandstorms','What camels eat','Animal eyelashes'],'Every sentence in the passage describes a feature that helps the camel live in the desert.']]},
+ {lv:1,t:'Layan decided to plant a small garden on the roof of her house. In the first week, all her seedlings wilted. She felt a little sad, and then she asked her grandfather why. Her grandfather noticed that the pots had no holes in the bottom, so the water stayed trapped around the roots. Layan made holes in the pots, put small pebbles under the soil, and watered less. A month later, the roof was full of mint and basil leaves.',
+  q:[['Why did the seedlings wilt at first?','The water stayed trapped around the roots',['There was not enough sunlight','The kind of seeds','The weather was very cold'],'The grandfather noticed that the pots had no holes, so the water stayed trapped.'],
+     ['What can we conclude from what Layan did?','She did not give up, and she looked for the cause of the problem',['She does not like gardening','She only likes mint','Her grandfather planted the garden instead of her'],'She felt a little sad, then asked for help and fixed the problem until she succeeded.'],
+     ['Why did Layan put pebbles under the soil?','To help extra water drain away',['To decorate the pots','To hold the leaves in place','To keep the roots warm'],'The problem was trapped water, and the pebbles together with the holes let it drain out.']]},
+ {lv:2,t:'Many desert countries have few rivers and freshwater lakes, so they turn to desalinating seawater, which means removing the salts from it so that it is safe to drink. One of the best-known desalination methods is distillation: seawater is heated until it evaporates, then the vapor is cooled so that it condenses into fresh water, and the salts are left behind in the container. In another method, called reverse osmosis, water is pushed at high pressure through very fine membranes that let the water through and hold back the salts. Both methods need large amounts of energy, which is why scientists are looking for methods that rely on solar energy.',
+  q:[['What does desalinating seawater mean?','Removing the salts from seawater',['Adding sugar to seawater','Cooling seawater','Carrying river water to cities'],'The passage defines it: “which means removing the salts from it.”'],
+     ['In distillation, where do the salts end up?','In the container, after the water evaporates',['In the vapor','In the fresh water','In the fine membranes'],'Only the water evaporates, and the salts are left in the container. The membranes belong to the other method.'],
+     ['Why are scientists looking for methods that rely on solar energy?','Because desalination methods need a lot of energy',['Because the sun makes water saltier','Because distillation does not need heat','Because the membranes only work in sunlight'],'The reason comes right before it: “Both methods need large amounts of energy, which is why…”'],
+     ['In the passage, the word “condenses” means:','turns from vapor into liquid',['turns into ice','becomes saltier','evaporates quickly'],'The vapor is cooled and turns back into water. That is condensation.']]},
+ {lv:2,t:'Lightning and thunder happen at almost the same moment, but we see the flash of lightning first and hear the sound of thunder a few seconds later. This is because light travels at an enormous speed of nearly three hundred thousand kilometers per second, while sound travels through air at only about one third of a kilometer per second. That is why we can estimate how far away a storm is: we count the seconds between the flash and the sound, then divide the number by three to get the distance in kilometers, approximately.',
+  q:[['Why do we see lightning before we hear thunder?','Because light is much faster than sound',['Because lightning happens minutes before thunder','Because sound is faster than light','Because thunder happens far away from the lightning'],'The passage says they happen at almost the same time; the difference comes from their speeds.'],
+     ['If 9 seconds pass between seeing the lightning and hearing the thunder, about how far away is the storm?','3 kilometers',['9 kilometers','27 kilometers','1 kilometer'],'Divide the number of seconds by 3: 9 ÷ 3 = 3 kilometers.'],
+     ['In the passage, the word “enormous” means:','extremely great',['slow','average','constant'],'A speed of 300,000 km per second is extremely great.']]},
+ {lv:3,t:'Many people think the brain stops working during sleep, but research points to the opposite. During sleep, the brain reorganizes what a person learned during the day, strengthening some of the connections between nerve cells and weakening others that matter less. That is why a student who gets enough sleep after studying remembers information better than a classmate who stayed up all night. Even so, sleep alone is not enough, because the brain cannot lock in information that the person never learned in the first place.',
+  q:[['What common belief does the writer correct?','That the brain stops working during sleep',['That studying is useful','That staying up late is harmful','That nerve cells are connected'],'The first sentence says: “Many people think… but research points to the opposite.”'],
+     ['According to the passage, what does the brain do during sleep?','It strengthens important connections and weakens unimportant ones',['It erases everything it learned','It stops completely','It learns new information without studying'],'The passage says: “strengthening some of the connections… and weakening others that matter less.”'],
+     ['What does the last sentence mean?','Sleep locks in what we learned, but it cannot replace learning',['Sleep is more important than studying','The brain learns by itself during sleep','Sleep is useless'],'“The brain cannot lock in information that the person never learned in the first place.”'],
+     ['Which behavior agrees with the passage?','Studying, then getting enough sleep before the test',['Staying up all night to review','Sleeping instead of studying','Studying while asleep'],'The passage praises getting enough sleep after studying, and stresses that sleep alone is not enough.']]},
+]:[
  {lv:1,t:'تخرج النحلة العاملة من الخلية في الصباح باحثةً عن الأزهار. وعندما تقف على زهرة، تمتص رحيقها الحلو، ويعلق بجسمها غبار أصفر ناعم يسمى حبوب اللقاح. وحين تنتقل النحلة إلى زهرة أخرى، تنقل معها بعض هذه الحبوب، فتساعد الزهرة على تكوين الثمار. وهكذا لا تصنع النحلة العسل فقط، بل تساعد المزارعين أيضاً على الحصول على محصول وفير.',
   q:[['ما الفكرة الرئيسة للنص؟','للنحل فائدتان: صنع العسل ومساعدة النباتات على تكوين الثمار',['النحل يخرج من الخلية في الصباح فقط','حبوب اللقاح لونها أصفر','المزارعون يصنعون العسل'],'الجملة الأخيرة تجمع الفكرة: لا تصنع العسل فقط، بل تساعد على تكوين الثمار. بقية الخيارات تفاصيل أو أخطاء.'],
      ['ماذا يعلق بجسم النحلة عندما تقف على الزهرة؟','حبوب اللقاح',['الرحيق','العسل','الشمع'],'النص يقول: «ويعلق بجسمها غبار أصفر ناعم يسمى حبوب اللقاح». أما الرحيق فتمتصه.'],
@@ -672,18 +769,24 @@ const PAS=[
 ];
 function gRead(lv){
   const p=pick(PAS.filter(z=>z.lv<=lv&&z.lv>=lv-1)), q=pick(p.q);
-  return MC(`اقرأ النص ثم أجب:<div class="passage">${p.t}</div>${q[0]}`,q[1],q[2],[q[3]],'txt');
+  return MC(`${tx('اقرأ النص ثم أجب:','Read the passage, then answer:')}<div class="passage">${p.t}</div>${q[0]}`,q[1],q[2],[q[3]],'txt');
 }
 
 /* ================= registry ================= */
-const SECS={
+const SECS=EN?{
+ math:{t:'Mathematical and spatial reasoning',d:'Number sequences, number grids, reasoning problems, rotating and reflecting shapes, paper folding, and cube nets.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1]]},
+ sci:{t:'Scientific and mechanical reasoning',d:'Gears, levers and pulleys, designing experiments, reading tables, scientific classification, and density.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3]]},
+ flex:{t:'Mental flexibility',d:'Operations with new rules, swapped signs, secret codes, letter and shape series, and the odd shape out.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2]]},
+ lang:{t:'Verbal reasoning and reading comprehension',d:'Word analogies, synonyms and antonyms, the odd word out, completing sentences, and understanding short passages.',ic:'Aa',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1]]},
+}:{
  math:{t:'الاستدلال الرياضي والمكاني',d:'متتابعات عددية، وشبكات أعداد، ومسائل تفكير، وتدوير الأشكال وانعكاسها، وطيّ الورق، وشبكات المكعب.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1]]},
  sci:{t:'الاستدلال العلمي والميكانيكي',d:'التروس والروافع والبكرات، وتصميم التجارب، وقراءة الجداول، والتصنيف العلمي، والكثافة.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3]]},
  flex:{t:'المرونة العقلية',d:'عمليات بقواعد جديدة، وتبديل العلامات، والرموز السرية، وسلاسل الحروف والأشكال، والشكل المختلف.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2]]},
  lang:{t:'الاستدلال اللغوي وفهم المقروء',d:'التناظر اللفظي، والمرادف والضد، والكلمة المختلفة، وإكمال الجمل، وفهم نصوص قصيرة.',ic:'ض',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1]]},
 };
 const SK=Object.keys(SECS);
-const LV={1:{t:'المستوى الأول',g:'الثالث والرابع والخامس الابتدائي'},2:{t:'المستوى الثاني',g:'السادس الابتدائي والأول والثاني المتوسط'},3:{t:'المستوى الثالث',g:'الثالث المتوسط والأول الثانوي'}};
+const LV=EN?{1:{t:'Level 1',g:'Grades 3, 4 and 5 (primary)'},2:{t:'Level 2',g:'Grade 6 (primary) and 1st and 2nd intermediate'},3:{t:'Level 3',g:'3rd intermediate and 1st secondary'}}
+ :{1:{t:'المستوى الأول',g:'الثالث والرابع والخامس الابتدائي'},2:{t:'المستوى الثاني',g:'السادس الابتدائي والأول والثاني المتوسط'},3:{t:'المستوى الثالث',g:'الثالث المتوسط والأول الثانوي'}};
 const gensOf=(sk,lv)=>SECS[sk].g.filter(g=>g[1]<=lv).map(g=>g[0]);
 
 /* ================= state ================= */
@@ -694,6 +797,7 @@ const saveProg=()=>lsSet('mw-prog',JSON.stringify(prog));
 const pk=(l,s)=>l+'-'+s;
 let timer=null; const main=document.getElementById('main');
 function put(h){ main.innerHTML=D(h); }
+const BACK=tx('→','←');
 
 /* ================= views ================= */
 function lvPicker(target){
@@ -701,6 +805,18 @@ function lvPicker(target){
 }
 function home(){
   const L=lv||2;
+  if(EN){ put(`<div class="stack">
+  <section class="hero"><div class="eyebrow">A free educational waqf (endowment) for every student</div>
+   <h2>Practice for the Mawhiba Multiple Mental Abilities Test</h2>
+   <p>Fresh questions in all four sections of the test, each with a step-by-step solution, plus a mock test and a study plan. The questions are written by this website to practice the same skills. They are not real test questions.</p></section>
+  <div class="panel"><div class="sec"><div class="rule" style="margin:0;max-width:none">Registration for the current round is open until <b>December 28, 2026</b> on the Sadeed platform of the Education and Training Evaluation Commission, while seats are available. <a href="#about" style="color:var(--accent-link)">Details and sources</a></div></div></div>
+  <div><h3>Choose your level</h3>${lvPicker(k=>'#home-'+k)}</div>
+  <div><h3>Sections · ${LV[L].t}</h3><div class="chs four">${SK.map(k=>{const p=prog[pk(L,k)]||{a:0,c:0};return `<div class="ch"><h3><span class="chip">${SECS[k].ic}</span>${SECS[k].t}</h3><p>${SECS[k].d}</p><div class="meter">${p.a?`Correct: ${p.c} of ${p.a}<span class="bar2"><b style="width:${Math.round(100*p.c/p.a)}%"></b></span>`:'No practice yet'}</div><div class="row"><a class="btn primary" href="#p-${L}-${k}">Start practice</a></div></div>`}).join('')}</div></div>
+  <div class="chs">
+   <div class="ch"><h3>Mock test</h3><p>20 questions from the four sections (5 from each), with a result for each section and a review of your mistakes at the end.${prog['mock-'+L]!=null?`<br>Best previous score: ${prog['mock-'+L]} of 20`:''}</p><div class="row"><a class="btn primary" href="#mock-${L}">Start the mock test</a></div></div>
+   <div class="ch"><h3>Study plan</h3><p>A four-week plan, 25 to 30 minutes a day, with tips for test day.</p><div class="row"><a class="btn" href="#plan">See the plan</a></div></div>
+   <div class="ch"><h3>About the test</h3><p>Who takes it, the levels, the sections and how to register, with links to the official sources.</p><div class="row"><a class="btn" href="#about">Information and sources</a></div></div>
+  </div></div>`); return; }
   put(`<div class="stack">
   <section class="hero"><div class="eyebrow">وقف تعليمي مجاني لكل الطلاب والطالبات</div>
    <h2>تدريب مقياس موهبة للقدرات العقلية المتعددة</h2>
@@ -725,15 +841,15 @@ function practice(L,sk){
   function fresh(){ let i; do{i=R(0,gens.length-1)}while(gens.length>1&&i===last); last=i; q=gens[i](L); show(); }
   function show(){
     const p=prog[pk(L,sk)]||{a:0,c:0};
-    put(`<div class="stack"><div><a class="back" href="#home">→ كل الأقسام</a><div class="eyebrow" style="margin-top:8px">${LV[L].t} · ${LV[L].g}</div><h2 class="lt">${S.t}</h2>${tabs}</div>
-     <div class="panel"><div class="sec"><div class="meter" style="margin-bottom:14px">في هذه الجلسة: ${sess.c} من ${sess.a} · الإجمالي: ${p.c} من ${p.a}</div>
+    put(`<div class="stack"><div><a class="back" href="#home">${BACK} ${tx('كل الأقسام','All sections')}</a><div class="eyebrow" style="margin-top:8px">${LV[L].t} · ${LV[L].g}</div><h2 class="lt">${S.t}</h2>${tabs}</div>
+     <div class="panel"><div class="sec"><div class="meter" style="margin-bottom:14px">${tx(`في هذه الجلسة: ${sess.c} من ${sess.a} · الإجمالي: ${p.c} من ${p.a}`,`This session: ${sess.c} of ${sess.a} · Overall: ${p.c} of ${p.a}`)}</div>
      <div class="q">${q.q}</div>${optsHTML(q)}<div id="fb"></div>
-     <div class="row"><button type="button" id="same">نفس السؤال مرة أخرى</button><button type="button" class="primary" id="next">سؤال جديد</button></div></div></div></div>`);
+     <div class="row"><button type="button" id="same">${tx('نفس السؤال مرة أخرى','Same question again')}</button><button type="button" class="primary" id="next">${tx('سؤال جديد','New question')}</button></div></div></div></div>`);
     let done=false;
     main.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{ if(done) return; done=true; const i=+b.dataset.i, ok=i===q.ans;
       main.querySelectorAll('.opts button').forEach((bb,j)=>{bb.disabled=true; if(j===q.ans) bb.classList.add('ok'); else if(j===i) bb.classList.add('no');});
       sess.a++; if(ok) sess.c++; const p=prog[pk(L,sk)]||{a:0,c:0}; p.a++; if(ok) p.c++; prog[pk(L,sk)]=p; saveProg();
-      document.getElementById('fb').innerHTML=D(`<div class="fb ${ok?'ok':'no'}"><h4>${ok?'إجابة صحيحة':'الإجابة الصحيحة هي المظللة بالأخضر'}</h4>${stepsHTML(q)}</div>`);
+      document.getElementById('fb').innerHTML=D(`<div class="fb ${ok?'ok':'no'}"><h4>${ok?tx('إجابة صحيحة','Correct!'):tx('الإجابة الصحيحة هي المظللة بالأخضر','The correct answer is the one highlighted in green')}</h4>${stepsHTML(q)}</div>`);
     });
     document.getElementById('same').onclick=show;
     document.getElementById('next').onclick=fresh;
@@ -747,11 +863,11 @@ function mock(L){
   clearInterval(timer); timer=setInterval(()=>{const c=document.getElementById('clock'); if(c) c.textContent=D(clock());},1000);
   function show(){
     const q=qs[i];
-    put(`<div class="stack"><div><a class="back" href="#home">→ الخروج من الاختبار</a><div class="eyebrow" style="margin-top:8px">اختبار تجريبي · ${LV[L].t}</div><h2 class="lt">السؤال ${i+1} من ${qs.length}</h2></div>
+    put(`<div class="stack"><div><a class="back" href="#home">${BACK} ${tx('الخروج من الاختبار','Leave the test')}</a><div class="eyebrow" style="margin-top:8px">${tx('اختبار تجريبي','Mock test')} · ${LV[L].t}</div><h2 class="lt">${tx(`السؤال ${i+1} من ${qs.length}`,`Question ${i+1} of ${qs.length}`)}</h2></div>
     <div class="panel"><div class="pbar" style="padding:16px 22px 0">${qs.map((_,j)=>`<i class="${j<i||ans[j]>=0?'d':''}"></i>`).join('')}</div><div class="sec">
-    <div class="meter" style="justify-content:space-between;margin-bottom:12px"><span>${SECS[q.sk].t}</span><span class="clock">الوقت: <span id="clock">${clock()}</span></span></div>
+    <div class="meter" style="justify-content:space-between;margin-bottom:12px"><span>${SECS[q.sk].t}</span><span class="clock">${tx('الوقت:','Time:')} <span id="clock">${clock()}</span></span></div>
     <div class="q">${q.q}</div>${optsHTML(q)}
-    <div class="row"><button type="button" id="prev" ${i===0?'disabled':''}>السابق</button><span style="flex:1"></span><button type="button" class="primary" id="nx">${i===qs.length-1?'إنهاء الاختبار':'التالي'}</button></div></div></div></div>`);
+    <div class="row"><button type="button" id="prev" ${i===0?'disabled':''}>${tx('السابق','Previous')}</button><span style="flex:1"></span><button type="button" class="primary" id="nx">${i===qs.length-1?tx('إنهاء الاختبار','Finish the test'):tx('التالي','Next')}</button></div></div></div></div>`);
     const bs=main.querySelectorAll('.opts button');
     const mark=()=>bs.forEach((b,j)=>{b.style.boxShadow=j===ans[i]?'inset 0 0 0 2px var(--accent)':''; b.style.background=j===ans[i]?'var(--accent-tint)':'';});
     bs.forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.i; mark();}); mark();
@@ -765,18 +881,30 @@ function mock(L){
     const per=SK.map(k=>{const idx=qs.map((q,j)=>j).filter(j=>qs[j].sk===k);return [k,idx.filter(j=>ans[j]===qs[j].ans).length,idx.length]});
     const weak=per.slice().sort((a,b)=>a[1]-b[1])[0];
     const wrong=qs.map((q,j)=>({q,j})).filter(({q,j})=>ans[j]!==q.ans);
-    put(`<div class="stack"><div><a class="back" href="#home">→ الرئيسية</a><div class="eyebrow" style="margin-top:8px">نتيجة الاختبار التجريبي · ${LV[L].t}</div></div>
-    <div class="panel"><div class="sec"><div class="score">${sc} / ${qs.length}</div><p class="note">الوقت المستغرق: ${tm}</p>
-    <div class="tbw"><table class="tb res"><tr><th>القسم</th><th>الصحيح</th></tr>${per.map(([k,c,n])=>`<tr><td style="text-align:start">${SECS[k].t}</td><td>${c} من ${n}</td></tr>`).join('')}</table></div>
-    ${sc<qs.length?`<div class="rule">أكثر قسم يحتاج تدريباً: <b>${SECS[weak[0]].t}</b>. <a href="#p-${L}-${weak[0]}" style="color:var(--accent-link)">التدريب عليه الآن</a></div>`:'<div class="rule">ممتاز! كل الإجابات صحيحة.</div>'}
-    <div class="row"><a class="btn primary" href="#mock-${L}" id="again">اختبار تجريبي جديد</a></div></div>
-    ${wrong.length?`<div class="sec"><h3>مراجعة الأخطاء</h3>${wrong.map(({q,j})=>`<div class="rv"><div class="eyebrow">السؤال ${j+1} · ${SECS[q.sk].t}</div><div class="q">${q.q}</div><p>${ans[j]<0?'لم تتم الإجابة.':`إجابتك: ${q.opts[ans[j]]}`}<br><b style="color:var(--ok)">الإجابة الصحيحة: ${q.opts[q.ans]}</b></p><div class="fb ok">${stepsHTML(q)}</div></div>`).join('')}</div>`:''}
+    put(`<div class="stack"><div><a class="back" href="#home">${BACK} ${tx('الرئيسية','Home')}</a><div class="eyebrow" style="margin-top:8px">${tx('نتيجة الاختبار التجريبي','Mock test result')} · ${LV[L].t}</div></div>
+    <div class="panel"><div class="sec"><div class="score">${sc} / ${qs.length}</div><p class="note">${tx('الوقت المستغرق:','Time taken:')} ${tm}</p>
+    <div class="tbw"><table class="tb res"><tr><th>${tx('القسم','Section')}</th><th>${tx('الصحيح','Correct')}</th></tr>${per.map(([k,c,n])=>`<tr><td style="text-align:start">${SECS[k].t}</td><td>${c} ${tx('من','of')} ${n}</td></tr>`).join('')}</table></div>
+    ${sc<qs.length?`<div class="rule">${tx('أكثر قسم يحتاج تدريباً:','The section that needs the most practice:')} <b>${SECS[weak[0]].t}</b>. <a href="#p-${L}-${weak[0]}" style="color:var(--accent-link)">${tx('التدريب عليه الآن','Practice it now')}</a></div>`:`<div class="rule">${tx('ممتاز! كل الإجابات صحيحة.','Excellent! All your answers are correct.')}</div>`}
+    <div class="row"><a class="btn primary" href="#mock-${L}" id="again">${tx('اختبار تجريبي جديد','New mock test')}</a></div></div>
+    ${wrong.length?`<div class="sec"><h3>${tx('مراجعة الأخطاء','Review your mistakes')}</h3>${wrong.map(({q,j})=>`<div class="rv"><div class="eyebrow">${tx('السؤال','Question')} ${j+1} · ${SECS[q.sk].t}</div><div class="q">${q.q}</div><p>${ans[j]<0?tx('لم تتم الإجابة.','Not answered.'):`${tx('إجابتك:','Your answer:')} ${q.opts[ans[j]]}`}<br><b style="color:var(--ok)">${tx('الإجابة الصحيحة:','Correct answer:')} ${q.opts[q.ans]}</b></p><div class="fb ok">${stepsHTML(q)}</div></div>`).join('')}</div>`:''}
     </div></div>`);
     document.getElementById('again').onclick=e=>{e.preventDefault(); mock(L); window.scrollTo(0,0);};
   }
   show();
 }
 function plan(){
+  if(EN){ put(`<div class="stack"><div><a class="back" href="#home">${BACK} Home</a><h2 class="lt">Study plan</h2><p class="note" style="font-size:15px">A suggested plan for the four weeks before the test date: 25 to 30 minutes a day, five days a week. It suits all three levels; choose your level on the practice pages.</p></div>
+  <div class="panel plan"><div class="sec">
+   <div class="wk"><h4>Week 1: Get to know the sections</h4><ul><li>One day for each of the four sections: 10 questions, reading the full solution after every mistake.</li><li>Day 5: a mock test to find your starting point, and a note of your two weakest sections.</li></ul></div>
+   <div class="wk"><h4>Week 2: Work on your weak points</h4><ul><li>Three days on your two weakest sections: 15 questions a day.</li><li>After a mistake: read the solution, try the same question again with the “Same question again” button, then ask for a new question of the same kind.</li><li>Two days for the other two sections, so you don’t forget those skills.</li></ul></div>
+   <div class="wk"><h4>Week 3: Speed and variety</h4><ul><li>Practice all the sections in turn, trying to answer each question in about a minute.</li><li>Learn to eliminate: cross out the clearly wrong choices first, then compare the rest.</li><li>End of the week: a full mock test, and compare the result with week 1.</li></ul></div>
+   <div class="wk"><h4>Week 4: Review and rest</h4><ul><li>Two mock tests at the start of the week, and a review of every mistake.</li><li>Practice less in the two days before the test, and go to bed early the night before.</li></ul></div>
+  </div><div class="sec"><h3>Tips for test day</h3><ul style="line-height:1.95;padding-inline-start:22px;margin:0">
+   <li>Read the whole question before looking at the choices, especially in shape and code questions.</li>
+   <li>Don’t spend too long on a hard question; skip it and come back to it if there is time.</li>
+   <li>In reading questions, answer from the passage, not from what you already know.</li>
+   <li>Arrive at the test center well before your appointment, and bring whatever the registration platform asks for.</li>
+  </ul><p class="note" style="margin-top:12px">We could not find the number of questions or the length of the test for the current round in the official sources, so the plan focuses on the skills and on a reasonable pace.</p></div></div></div>`); return; }
   put(`<div class="stack"><div><a class="back" href="#home">→ الرئيسية</a><h2 class="lt">خطة المذاكرة</h2><p class="note" style="font-size:15px">خطة مقترحة لأربعة أسابيع قبل موعد الاختبار، ٢٥ إلى ٣٠ دقيقة يومياً، خمسة أيام في الأسبوع. تناسب المستويات الثلاثة؛ اختر مستواك في صفحات التدريب.</p></div>
   <div class="panel plan"><div class="sec">
    <div class="wk"><h4>الأسبوع الأول: التعرّف على الأقسام</h4><ul><li>يوم لكل قسم من الأقسام الأربعة: ١٠ أسئلة، مع قراءة الحل كاملاً بعد كل خطأ.</li><li>اليوم الخامس: اختبار تجريبي لمعرفة نقطة البداية، وتسجيل القسمين الأضعف.</li></ul></div>
@@ -791,6 +919,20 @@ function plan(){
   </ul><p class="note" style="margin-top:12px">لم نجد في المصادر الرسمية عدد الأسئلة أو مدة الاختبار للنسخة الحالية، لذلك تركّز الخطة على المهارات والسرعة المعقولة.</p></div></div></div>`);
 }
 function about(){
+  if(EN){ put(`<div class="stack"><div><a class="back" href="#home">${BACK} Home</a><h2 class="lt">About the Mawhiba test</h2></div>
+  <div class="panel info"><div class="sec"><dl>
+   <dt>Organizer</dt><dd>King Abdulaziz and His Companions Foundation for Giftedness and Creativity (Mawhiba), as part of the National Program for Gifted Identification, in cooperation with the Education and Training Evaluation Commission (Qiyas).</dd>
+   <dt>Who can take it</dt><dd>Boys and girls from grade 3 of primary school to 1st secondary, in public, private and international schools and in Saudi schools abroad.</dd>
+   <dt>Levels</dt><dd>Level 1: grades 3 to 5 of primary school. Level 2: grade 6 of primary school and 1st and 2nd intermediate. Level 3: 3rd intermediate and 1st secondary. Each level can be taken only once.</dd>
+   <dt>Sections</dt><dd>Mathematical and spatial reasoning, scientific and mechanical reasoning, mental flexibility, and verbal reasoning and reading comprehension.</dd>
+   <dt>How it is taken</dt><dd>In person at Qiyas centers, in Arabic or English. In the current (17th) round, taking the test remotely was offered for the first time, for Level 3 only, through the Sadeed platform and in Arabic.</dd>
+   <dt>Registration</dt><dd>On the Sadeed platform: sign in and confirm your profile, choose “Mawhiba Multiple Mental Abilities Test”, choose the city and date, accept the terms, then pay the fee. Registration is open until December 28, 2026, while seats are available.</dd>
+   <dt>How the result is used</dt><dd>It is used to decide whether a student is eligible for Mawhiba’s programs and services, according to the criteria of each program.</dd>
+  </dl></div><div class="sec"><h3>Sources</h3><ul style="line-height:2;padding-inline-start:22px;margin:0">
+   <li><a style="color:var(--accent-link)" href="https://www.mawhiba.sa/services/the-national-program-for-gifted-identification" target="_blank" rel="noopener">The National Program for Gifted Identification page on the Mawhiba website</a></li>
+   <li><a style="color:var(--accent-link)" href="https://www.makkahnews.sa/5524863.html" target="_blank" rel="noopener">Makkah newspaper: Mawhiba offers its test remotely for the first time (October 2026, in Arabic)</a></li>
+   <li><a style="color:var(--accent-link)" href="https://hail-talent.com/ta-calendar/public/program.php?id=17" target="_blank" rel="noopener">Hail Talent calendar: program details and registration dates (in Arabic)</a></li>
+  </ul><p class="note" style="margin-top:12px">This information was taken from the sources above on November 30, 2026, and may change. The final reference is the Mawhiba website and the registration platform. The questions on this website were written for it and are not real test questions.</p></div></div></div>`); return; }
   put(`<div class="stack"><div><a class="back" href="#home">→ الرئيسية</a><h2 class="lt">عن مقياس موهبة</h2></div>
   <div class="panel info"><div class="sec"><dl>
    <dt>الجهة</dt><dd>مؤسسة الملك عبدالعزيز ورجاله للموهبة والإبداع (موهبة)، ضمن البرنامج الوطني للكشف عن الموهوبين، بالتعاون مع هيئة تقويم التعليم والتدريب (قياس).</dd>
@@ -818,15 +960,21 @@ function route(){
 addEventListener('hashchange',route);
 addEventListener('scroll',()=>document.getElementById('bar').classList.toggle('scrolled',scrollY>4),{passive:true});
 /* theme & accent: same keys as the main site so preferences carry over */
-const ACC=[['sage','#3f8b78','أخضر هادئ'],['blue','#4a78a8','أزرق'],['lavender','#7569ad','بنفسجي'],['rose','#ad5f73','وردي'],['sand','#9a7440','رملي']];
+const ACC=[['sage','#3f8b78','أخضر هادئ','Sage green'],['blue','#4a78a8','أزرق','Blue'],['lavender','#7569ad','بنفسجي','Lavender'],['rose','#ad5f73','وردي','Rose'],['sand','#9a7440','رملي','Sand']];
 const rootEl=document.documentElement;
 function curTheme(){ return rootEl.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); }
-function applyTheme(t){ if(t) rootEl.dataset.theme=t; const b=document.getElementById('theme'); b.textContent=curTheme()==='dark'?'☀':'☾'; b.title=curTheme()==='dark'?'الوضع النهاري':'الوضع الليلي'; }
+function applyTheme(t){ if(t) rootEl.dataset.theme=t; const b=document.getElementById('theme'); b.textContent=curTheme()==='dark'?'☀':'☾'; b.title=curTheme()==='dark'?tx('الوضع النهاري','Light mode'):tx('الوضع الليلي','Dark mode'); }
 function applyAcc(a){ if(a==='sage') delete rootEl.dataset.accent; else rootEl.dataset.accent=a; document.querySelectorAll('#dots button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.a===a))); }
-document.getElementById('dots').innerHTML=ACC.map(([k,c,n])=>`<button type="button" data-a="${k}" style="--c:${c}" title="${n}" aria-label="${n}" aria-pressed="false"></button>`).join('');
+document.getElementById('dots').innerHTML=ACC.map(([k,c,n,ne])=>`<button type="button" data-a="${k}" style="--c:${c}" title="${tx(n,ne)}" aria-label="${tx(n,ne)}" aria-pressed="false"></button>`).join('');
 document.querySelectorAll('#dots button').forEach(b=>b.onclick=()=>{applyAcc(b.dataset.a);lsSet('g8-acc',b.dataset.a);});
 document.getElementById('theme').onclick=()=>{ const t=curTheme()==='dark'?'light':'dark'; applyTheme(t); lsSet('g8-theme',t); };
 document.getElementById('digits').onclick=()=>{ arDigits=!arDigits; lsSet('g8-digits',arDigits?'ar':'en'); route(); };
+/* header text and the language switch */
+const lsw=document.getElementById('langsw');
+lsw.textContent=EN?'العربية':'English'; lsw.lang=EN?'ar':'en'; lsw.title=EN?'عرض الصفحة بالعربية':'Show this page in English';
+lsw.onclick=()=>{ const to=EN?'ar':'en'; lsSet('sahalat-lang',to); location.replace(location.pathname+'?lang='+to+location.hash); };
+if(EN){ document.querySelector('.brand h1').textContent='Mawhiba Test Practice'; document.getElementById('tomath').textContent='Sahalat';
+  document.getElementById('dots').setAttribute('aria-label','Site color'); document.getElementById('theme').setAttribute('aria-label','Switch between light and dark mode'); document.getElementById('digits').style.display='none'; }
 applyTheme(lsGet('g8-theme')||'light'); applyAcc(lsGet('g8-acc')||'lavender');
 route();
 </script>
