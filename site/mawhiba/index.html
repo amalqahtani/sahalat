@@ -1061,17 +1061,320 @@ function gAna3(lv){
    [tx(`العلاقة في الصف الأول: ${G.n}.`,`The relationship in the first row: ${G.n}.`),tx(`نطبّقها على الصف الثاني: «${b.join(' ← ')}».`,`Apply it to the second row: “${b.join(' → ')}”.`)]);
 }
 
+/* ================= more question types, part 2 (Dec 2026) =================
+   Original questions for skills found across Mawhiba preparation books: divisibility, probability, parts of a number,
+   heads and legs, parts of a day, pie charts, painted cubes, calendars, consecutive numbers, equal sharing,
+   triangular grids, ordering from clues, logic grids, symbol grids, shape-and-colour grids, travel times,
+   pulleys of different sizes, ordered word lists and inference from a sentence. */
+const fr=(a,b)=>{ const g=gcd(a,b); return x(b/g===1?`${a/g}`:`${a/g}/${b/g}`); };
+function gDiv(lv){
+  const DS=lv===1?[2,5,10,3]:lv===2?[3,4,9,6]:[4,6,8,9,11,12];
+  for(let t=0;t<200;t++){
+    const d=pick(DS), len=R(4,lv===1?4:6), dg=[R(1,9),...[...Array(len-1)].map(()=>R(0,9))], pos=R(0,len-1);
+    const val=k=>{ const a=dg.slice(); a[pos]=k; return +a.join(''); };
+    const ks=[...Array(10).keys()].filter(k=>!(pos===0&&k===0));
+    const ok=ks.filter(k=>val(k)%d===0), no=ks.filter(k=>val(k)%d!==0);
+    if(!ok.length||no.length<3) continue;
+    const c=pick(ok), shown=dg.map((v,i)=>i===pos?'□':v).join(''), n=val(c);
+    const RULE=EN?{2:'A number is divisible by 2 when its last digit is even.',5:'A number is divisible by 5 when its last digit is 0 or 5.',10:'A number is divisible by 10 when its last digit is 0.',3:'A number is divisible by 3 when the sum of its digits is divisible by 3.',9:'A number is divisible by 9 when the sum of its digits is divisible by 9.',4:'A number is divisible by 4 when its last two digits form a number divisible by 4.',6:'A number is divisible by 6 when it is divisible by both 2 and 3.',8:'A number is divisible by 8 when its last three digits form a number divisible by 8.',11:'A number is divisible by 11 when the difference between the sum of the digits in odd places and the sum in even places is divisible by 11.',12:'A number is divisible by 12 when it is divisible by both 3 and 4.'}
+     :{2:'يقبل العدد القسمة على 2 إذا كان رقم آحاده زوجياً.',5:'يقبل العدد القسمة على 5 إذا كان رقم آحاده 0 أو 5.',10:'يقبل العدد القسمة على 10 إذا كان رقم آحاده 0.',3:'يقبل العدد القسمة على 3 إذا كان مجموع أرقامه يقبل القسمة على 3.',9:'يقبل العدد القسمة على 9 إذا كان مجموع أرقامه يقبل القسمة على 9.',4:'يقبل العدد القسمة على 4 إذا كان العدد المكوّن من رقمي الآحاد والعشرات يقبل القسمة على 4.',6:'يقبل العدد القسمة على 6 إذا قبل القسمة على 2 وعلى 3 معاً.',8:'يقبل العدد القسمة على 8 إذا كان العدد المكوّن من آخر ثلاثة أرقام يقبل القسمة على 8.',11:'يقبل العدد القسمة على 11 إذا كان الفرق بين مجموع الأرقام في المنازل الفردية ومجموعها في المنازل الزوجية يقبل القسمة على 11.',12:'يقبل العدد القسمة على 12 إذا قبل القسمة على 3 وعلى 4 معاً.'};
+    const sum=String(n).split('').reduce((a,b)=>a+ +b,0);
+    const check=[3,9,6,12].includes(d)?tx(`مع الرقم ${c}: مجموع الأرقام = ${sum}`,`With the digit ${c}: the digits add up to ${sum}`):tx(`مع الرقم ${c} يصبح العدد ${n}`,`With the digit ${c} the number is ${n}`);
+    return MC(tx(`ما الرقم الذي يوضع مكان □ ليصبح العدد ${x(shown)} قابلاً للقسمة على ${d}؟`,`Which digit can replace □ so that the number ${x(shown)} is divisible by ${d}?`),x(c),sample(no,3).map(x),
+     [RULE[d],check+'.',tx(`${x(n+' ÷ '+d+' = '+n/d)} بلا باقٍ.`,`${x(n+' ÷ '+d+' = '+n/d)} with no remainder.`)]);
+  }
+  return gSeq(lv);
+}
+const isPrime=n=>{ if(n<2) return false; for(let i=2;i*i<=n;i++) if(n%i===0) return false; return true; };
+function gProb(lv){
+  const N=pick(lv===1?[10,12,20]:lv===2?[20,24,30,40]:[25,40,50,60]);
+  const EV=[
+   {lv:1,ar:'زوجياً',en:'an even number',f:k=>k%2===0},
+   {lv:1,ar:'أكبر من '+Math.floor(N*0.7),en:'greater than '+Math.floor(N*0.7),f:k=>k>Math.floor(N*0.7)},
+   {lv:1,ar:'من مضاعفات 5',en:'a multiple of 5',f:k=>k%5===0},
+   {lv:2,ar:'من مضاعفات 3',en:'a multiple of 3',f:k=>k%3===0},
+   {lv:2,ar:'عدداً أولياً',en:'a prime number',f:isPrime},
+   {lv:3,ar:'مربعاً كاملاً',en:'a perfect square',f:k=>Number.isInteger(Math.sqrt(k))},
+   {lv:3,ar:'من مضاعفات 4 أو 6',en:'a multiple of 4 or of 6',f:k=>k%4===0||k%6===0},
+  ];
+  const e=pick(EV.filter(z=>z.lv<=lv)), fav=[...Array(N)].map((_,i)=>i+1).filter(e.f), c=fav.length;
+  const pct=lv>1&&(100*c)%N===0&&100%N===0;
+  const show=(a)=>pct?x(`${100*a/N}%`):fr(a,N);
+  const cand=[N-c,c+1,c-1,c+2,Math.max(1,c-2)].filter(v=>v>0&&v<N&&v!==c&&(!pct||(100*v)%N===0));
+  const seen=new Set([c/N]), wr=[]; for(const v of cand){ if(!seen.has(v/N)){ seen.add(v/N); wr.push(show(v)); } if(wr.length>=3) break; }
+  if(wr.length<3) wr.push(pct?x(`${c}%`):x(`${c}/${N+c}`));
+  return MC(tx(`في كيس ${N} كرة مرقّمة من 1 إلى ${N}، سُحبت منه كرة عشوائياً. ما احتمال أن يكون رقمها ${e.ar}؟`,`A bag holds ${N} balls numbered 1 to ${N}, and one ball is drawn at random. What is the probability that its number is ${e.en}?`),show(c),wr,
+   [tx(`الأرقام المطلوبة${c<=15?': '+fav.join('، '):''}، وعددها ${c}.`,`The numbers that count${c<=15?': '+fav.join(', '):''}. There are ${c} of them.`),tx(`الاحتمال = ${x(c+'/'+N)}${pct?' = '+x(100*c/N+'%'):''}`,`Probability = ${x(c+'/'+N)}${pct?' = '+x(100*c/N+'%'):''}`)]);
+}
+function gPart(lv){
+  const t=lv===1?pick(['ff','hq']):lv===2?pick(['hq','pf','ff']):pick(['pf','hq3']);
+  if(t==='ff'){ const a=pick([2,3,4]), b=pick([2,3,5]), N=a*b*R(2,8);
+    return NUM(tx(`ما ${['','','نصف','ثلث','ربع'][a]} ${['','','نصف','ثلث','','خُمس'][b]} العدد ${N}؟`,`What is ${['','','half','one third','one quarter'][a]} of ${['','','half','one third','','one fifth'][b]} of ${N}?`),N/a/b,[N/a,N/b,N/(a+b)|0],
+     [tx(`${['','','نصف','ثلث','','خُمس'][b]} ${N} = ${x(N+' ÷ '+b+' = '+N/b)}`,`${['','','Half','One third','','One fifth'][b]} of ${N} = ${x(N+' ÷ '+b+' = '+N/b)}`),tx(`ثم ${['','','نصف','ثلث','ربع'][a]} ${N/b} = ${x(N/b+' ÷ '+a+' = '+N/a/b)}`,`Then ${['','','half','one third','one quarter'][a]} of ${N/b} = ${x(N/b+' ÷ '+a+' = '+N/a/b)}`)]); }
+  if(t==='pf'){ let p,q,N; do{ p=pick([10,20,25,50,75]); q=pick([2,3,4,5]); N=q*R(4,24); }while((N/q*p)%100);
+    const r=N/q*p/100; return NUM(tx(`ما العدد الذي يساوي ${p}% من ${['','','نصف','ثلث','ربع','خُمس'][q]} العدد ${N}؟`,`What number is ${p}% of ${['','','half','one third','one quarter','one fifth'][q]} of ${N}?`),r,[N*p/100%1?N/q:N*p/100,N/q,r*2],
+     [tx(`${['','','نصف','ثلث','ربع','خُمس'][q]} ${N} = ${x(N+' ÷ '+q+' = '+N/q)}`,`${['','','Half','One third','One quarter','One fifth'][q]} of ${N} = ${x(N+' ÷ '+q+' = '+N/q)}`),tx(`${p}% من ${N/q} = ${x(N/q+' × '+p+' ÷ 100 = '+r)}`,`${p}% of ${N/q} = ${x(N/q+' × '+p+' ÷ 100 = '+r)}`)]); }
+  if(t==='hq3'){ const n=12*R(1,8), S=n+n/2+n/3; return NUM(tx(`عدد إذا أضفنا إليه نصفه وثلثه أصبح الناتج ${S}. ما العدد؟`,`If we add half of a number and one third of it to the number itself, we get ${S}. What is the number?`),n,[S/2|0,S-n/2,n+6],
+     [tx('نفرض أن العدد 6 أجزاء متساوية (لأن 6 يقبل القسمة على 2 و3).','Think of the number as 6 equal parts (because 6 can be halved and divided by 3).'),tx(`نصفه 3 أجزاء وثلثه جزآن، فالمجموع ${x('6 + 3 + 2 = 11')} جزءاً.`,`Half of it is 3 parts and a third is 2 parts, so the total is ${x('6 + 3 + 2 = 11')} parts.`),tx(`الجزء = ${x(S+' ÷ 11 = '+n/6)}، والعدد = ${x('6 × '+n/6+' = '+n)}`,`One part = ${x(S+' ÷ 11 = '+n/6)}, so the number = ${x('6 × '+n/6+' = '+n)}`)]); }
+  const n=4*R(1,lv===1?6:15), S=n+n/2+n/4;
+  return NUM(tx(`عدد إذا أضفنا إليه نصفه وربعه أصبح الناتج ${S}. ما العدد؟`,`If we add half of a number and a quarter of it to the number itself, we get ${S}. What is the number?`),n,[S/2|0,S-n/4,n+4],
+   [tx('نفرض أن العدد 4 أرباع: نصفه ربعان، وربعه ربع واحد.','Think of the number as 4 quarters: half of it is 2 quarters, and a quarter of it is 1 quarter.'),tx(`المجموع ${x('4 + 2 + 1 = 7')} أرباع = ${S}، فالربع = ${x(S+' ÷ 7 = '+n/4)}`,`The total is ${x('4 + 2 + 1 = 7')} quarters = ${S}, so one quarter = ${x(S+' ÷ 7 = '+n/4)}`),tx(`العدد = ${x('4 × '+n/4+' = '+n)}`,`The number = ${x('4 × '+n/4+' = '+n)}`)]);
+}
+function gHeads(lv){
+  const P=lv===1?{a:[2,tx('دراجة عادية','bicycles')],b:[3,tx('دراجة ثلاثية','tricycles')],u:tx('عجلة','wheels'),h:tx('دراجة','bikes')}:{a:[2,tx('دجاجة','chickens')],b:[4,tx('خروف','sheep')],u:tx('رِجلاً','legs'),h:tx('رأساً','heads')};
+  const A=R(2,lv===1?8:20), B=R(2,lv===1?8:20), H=A+B, L=A*P.a[0]+B*P.b[0], askB=Math.random()<.5, ans=askB?B:A;
+  const q=lv===1?tx(`في محل ${H} دراجة، بعضها عادية (عجلتان) وبعضها ثلاثية (3 عجلات)، ومجموع العجلات ${L}. كم ${askB?'دراجة ثلاثية':'دراجة عادية'} في المحل؟`,`A shop has ${H} bikes. Some are bicycles (2 wheels) and some are tricycles (3 wheels), and there are ${L} wheels in all. How many ${askB?'tricycles':'bicycles'} are there?`)
+    :tx(`في حظيرة دجاج وخراف، عدد الرؤوس ${H} ومجموع الأرجل ${L}. كم ${askB?'خروفاً':'دجاجة'} في الحظيرة؟`,`A barn has chickens and sheep. There are ${H} heads and ${L} legs in all. How many ${askB?'sheep':'chickens'} are there?`);
+  const d=P.b[0]-P.a[0];
+  return NUM(q,ans,[askB?A:B,H-ans+1,Math.round(L/P.b[0])],
+   [tx(`لو كانت كلها ${lv===1?'دراجات عادية':'دجاجاً'} لكان عدد ${lv===1?'العجلات':'الأرجل'} ${x(H+' × '+P.a[0]+' = '+H*P.a[0])}.`,`If they were all ${lv===1?'bicycles':'chickens'}, there would be ${x(H+' × '+P.a[0]+' = '+H*P.a[0])} ${lv===1?'wheels':'legs'}.`),tx(`الزيادة ${x(L+' − '+H*P.a[0]+' = '+(L-H*P.a[0]))}، وكل ${lv===1?'دراجة ثلاثية تزيد':'خروف يزيد'} ${d}.`,`The extra is ${x(L+' − '+H*P.a[0]+' = '+(L-H*P.a[0]))}, and each ${lv===1?'tricycle':'sheep'} adds ${d}.`),tx(`عدد ${lv===1?'الدراجات الثلاثية':'الخراف'} = ${x((L-H*P.a[0])+' ÷ '+d+' = '+B)}، وعدد ${lv===1?'الدراجات العادية':'الدجاج'} = ${x(H+' − '+B+' = '+A)}.`,`Number of ${lv===1?'tricycles':'sheep'} = ${x((L-H*P.a[0])+' ÷ '+d+' = '+B)}, and of ${lv===1?'bicycles':'chickens'} = ${x(H+' − '+B+' = '+A)}.`)]);
+}
+function gDay(lv){
+  const ACT=tx([['النوم',3],['المدرسة',4],['اللعب',8],['القراءة',8],['الواجبات',6],['تناول الطعام',8],['الرياضة',8],['مشاهدة التلفاز',8]],[['sleeping',3],['school',4],['playing',8],['reading',8],['homework',6],['eating',8],['sports',8],['watching TV',8]]);
+  let acts; do{ acts=sample(ACT,lv===2?3:4); }while(new Set(acts.map(a=>a[0])).size<acts.length||acts.reduce((s,a)=>s+24/a[1],0)>=24||acts[0][1]>4);
+  const hrs=acts.map(a=>24/a[1]), used=hrs.reduce((a,b)=>a+b,0), left=24-used, askF=lv===3;
+  const FR=d=>tx(['','','نصف','ثلث','ربع','','سدس','','ثُمن','','','','نصف سدس'][d],['','','half','one third','one quarter','','one sixth','','one eighth','','','','one twelfth'][d]);
+  const parts=acts.map(a=>tx(`${FR(a[1])} اليوم في ${a[0]}`,`${FR(a[1])} of the day ${a[0]}`)), list=EN?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts.join('، و');
+  return (askF?MC:(q,c,w,s)=>NUM(q,left,[used,left+2,left-1].filter(v=>v>0),s))(tx(`يقضي طالب ${list}. ${askF?'ما الكسر الباقي من اليوم؟':'كم ساعة تبقى من اليوم؟'}`,`A student spends ${list}. ${askF?'What fraction of the day is left?':'How many hours of the day are left?'}`),askF?fr(left,24):null,askF?[fr(used,24),fr(left+1,24),fr(left,12===left?23:12)]:null,
+   [tx('اليوم 24 ساعة.','A day has 24 hours.'),acts.map((a,i)=>`${a[0]}: ${x('24 ÷ '+a[1]+' = '+hrs[i])}`).join(SEP),tx(`المجموع ${x(hrs.join(' + ')+' = '+used)} ساعة، والباقي ${x('24 − '+used+' = '+left)} ساعة${askF?' = '+fr(left,24)+' من اليوم':''}.`,`Total ${x(hrs.join(' + ')+' = '+used)} hours, so ${x('24 − '+used+' = '+left)} hours are left${askF?' = '+fr(left,24)+' of the day':''}.`)]);
+}
+function pieChartSVG(ang,labels){ const r=60,c=70; let g='',a0=-90; const col=['var(--accent)','var(--ok)','#e0a23b','var(--text-3)'];
+  ang.forEach((a,i)=>{ const a1=a0+a, p=t=>[c+r*Math.cos(t*Math.PI/180),c+r*Math.sin(t*Math.PI/180)], [x1,y1]=p(a0),[x2,y2]=p(a1),[mx,my]=[c+r*.62*Math.cos((a0+a/2)*Math.PI/180),c+r*.62*Math.sin((a0+a/2)*Math.PI/180)];
+    g+=`<path d="M${c},${c} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${a>180?1:0} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col[i]}" stroke="var(--surface)" stroke-width="2"/><text x="${mx.toFixed(1)}" y="${(my+4).toFixed(1)}" text-anchor="middle" direction="ltr" font-size="12" font-weight="700" fill="#fff">${a}°</text>`; a0=a1; });
+  const leg=labels.map((l,i)=>EN?`<rect x="150" y="${20+i*24}" width="14" height="14" fill="${col[i]}"/><text x="170" y="${32+i*24}" font-size="13">${l}</text>`:`<rect x="272" y="${20+i*24}" width="14" height="14" fill="${col[i]}"/><text x="266" y="${32+i*24}" font-size="13">${l}</text>`).join('');
+  return `<svg viewBox="0 0 290 140" width="290" role="img" aria-label="${tx('قطاعات دائرية','Pie chart')}">${g}${leg}</svg>`; }
+function gPie(lv){
+  const A=pick([[180,90,60,30],[120,120,90,30],[150,90,60,60],[90,90,120,60],[160,100,60,40]]), N=pick(lv===2?[36,72,180]:[36,72,90,180,360].filter(n=>A.every(a=>(n*a)%360===0)));
+  if(!A.every(a=>(N*a)%360===0)) return gPie(lv);
+  const L=sample(tx(['كرة القدم','السباحة','الجري','الدراجات','كرة السلة'],['football','swimming','running','cycling','basketball']),4), k=R(0,3), ans=N*A[k]/360;
+  return NUM(tx(`يبيّن الرسم الرياضة المفضلة لـ${N} طالباً. كم طالباً يفضّل ${L[k]}؟`,`The chart shows the favorite sport of ${N} students. How many students prefer ${L[k]}?`)+figs([[pieChartSVG(A,L),'']]),ans,[A[k],N-ans,Math.round(N*A[k]/100)],
+   [tx('الدائرة كلها 360° وتمثّل جميع الطلاب.','The whole circle is 360° and stands for all the students.'),tx(`قطاع ${L[k]} = ${fr(A[k],360)} من الدائرة.`,`The ${L[k]} slice = ${fr(A[k],360)} of the circle.`),tx(`عدد الطلاب = ${x(N+' × '+A[k]+' ÷ 360 = '+ans)}`,`Number of students = ${x(N+' × '+A[k]+' ÷ 360 = '+ans)}`)]);
+}
+function cubeSVG(n){ const s=60/n, ox=70, oy=10, I=(i,j)=>[ox+(i-j)*s*.87, oy+(i+j)*s*.5], g=[];
+  const top=[I(0,0),I(n,0),I(n,n),I(0,n)], dx=0, H=60; let p='';
+  p+=`<polygon points="${top.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="1.5"/>`;
+  const L=[I(0,n),I(n,n),[I(n,n)[0],I(n,n)[1]+H],[I(0,n)[0],I(0,n)[1]+H]], Rr=[I(n,0),I(n,n),[I(n,n)[0],I(n,n)[1]+H],[I(n,0)[0],I(n,0)[1]+H]];
+  p+=`<polygon points="${L.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="var(--hover)" stroke="var(--accent)" stroke-width="1.5"/><polygon points="${Rr.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>`;
+  for(let k=1;k<n;k++){ const a=I(k,0),b=I(k,n),c=I(0,k),d=I(n,k); p+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--accent)" stroke-width="1"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="var(--accent)" stroke-width="1"/>`;
+    const e=I(k,n), f=I(n,k); p+=`<line x1="${e[0]}" y1="${e[1]}" x2="${e[0]}" y2="${e[1]+H}" stroke="var(--accent)" stroke-width="1"/><line x1="${f[0]}" y1="${f[1]}" x2="${f[0]}" y2="${f[1]+H}" stroke="var(--accent)" stroke-width="1"/>`;
+    const yl=k*H/n; p+=`<line x1="${I(0,n)[0]}" y1="${I(0,n)[1]+yl}" x2="${I(n,n)[0]}" y2="${I(n,n)[1]+yl}" stroke="var(--accent)" stroke-width="1"/><line x1="${I(n,0)[0]}" y1="${I(n,0)[1]+yl}" x2="${I(n,n)[0]}" y2="${I(n,n)[1]+yl}" stroke="var(--accent)" stroke-width="1"/>`; }
+  return `<svg viewBox="0 0 140 135" width="130" role="img" aria-label="${tx('مكعب كبير من مكعبات صغيرة','A big cube made of small cubes')}">${p}</svg>`; }
+function gPaint(lv){
+  const n=lv===2?3:R(3,5), m=n-2, k=pick([3,2,1,0]), V={3:8,2:12*m,1:6*m*m,0:m*m*m};
+  const NM=tx({3:'ثلاثة أوجه',2:'وجهان فقط',1:'وجه واحد فقط',0:'ولا وجه'},{3:'three faces',2:'exactly two faces',1:'exactly one face',0:'no faces at all'});
+  const WHY=tx({3:'المكعبات الملوّنة من ثلاثة أوجه هي مكعبات الأركان، وللمكعب 8 أركان دائماً.',2:`الملوّنة من وجهين تقع على الأحرف دون الأركان: على كل حرف ${m}، وللمكعب 12 حرفاً، فعددها ${x('12 × '+m+' = '+12*m)}.`,1:`الملوّنة من وجه واحد تقع في وسط كل وجه: ${x(m+' × '+m+' = '+m*m)} على كل وجه، وللمكعب 6 أوجه، فعددها ${x('6 × '+m*m+' = '+6*m*m)}.`,0:`غير الملوّنة مخفية في الداخل، وتكوّن مكعباً بُعده ${m}، فعددها ${x(m+' × '+m+' × '+m+' = '+m*m*m)}.`},
+   {3:'The cubes painted on three faces are the corner cubes, and a cube always has 8 corners.',2:`The cubes painted on two faces lie along the edges, not at the corners: ${m} on each edge, and a cube has 12 edges, so there are ${x('12 × '+m+' = '+12*m)}.`,1:`The cubes painted on one face lie in the middle of each face: ${x(m+' × '+m+' = '+m*m)} on each face, and a cube has 6 faces, so there are ${x('6 × '+m*m+' = '+6*m*m)}.`,0:`The unpainted cubes are hidden inside and form a cube ${m} wide, so there are ${x(m+' × '+m+' × '+m+' = '+m*m*m)}.`});
+  return NUM(tx(`بُني مكعب كبير من ${n**3} مكعباً صغيراً (${n} × ${n} × ${n})، ثم لُوّن من الخارج كله. كم مكعباً صغيراً ${k===0?'لم يُلوّن أي وجه منه':'لُوّن منه '+NM[k]}؟`,`A big cube is built from ${n**3} small cubes (${n} × ${n} × ${n}), and then its whole outside is painted. How many small cubes have ${NM[k]} painted?`)+figs([[cubeSVG(n),'']]),V[k],Object.values(V).filter(v=>v!==V[k]),[WHY[k],tx(`للتحقق: ${x('8 + '+12*m+' + '+6*m*m+' + '+m*m*m+' = '+n**3)} وهو عدد المكعبات كلها.`,`Check: ${x('8 + '+12*m+' + '+6*m*m+' + '+m*m*m+' = '+n**3)}, which is the total number of cubes.`)]);
+}
+const DAYS=tx(['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']);
+function gCal(lv){
+  const d0=R(0,6), md=v=>((v%7)+7)%7;
+  if(lv===1&&Math.random()<.5){ const a=pick([2,1]), b=pick([1,2]);
+    const ans=DAYS[md(d0-a-b)];
+    return MC(tx(`إذا كان ${a===2?'بعد غد':'غداً'} يوم ${DAYS[d0]}، فما اليوم الذي كان ${b===2?'أول أمس':'أمس'}؟`,`If ${a===2?'the day after tomorrow':'tomorrow'} is ${DAYS[d0]}, what day was ${b===2?'the day before yesterday':'yesterday'}?`),ans,[DAYS[md(d0-a)],DAYS[md(d0+b)],DAYS[md(d0-a-b+1)]],
+     [tx(`${a===2?'بعد غد':'غداً'} ${DAYS[d0]}، إذن اليوم ${DAYS[md(d0-a)]}.`,`${a===2?'The day after tomorrow':'Tomorrow'} is ${DAYS[d0]}, so today is ${DAYS[md(d0-a)]}.`),tx(`نرجع ${b===1?'يوماً واحداً':'يومين'}: ${ans}.`,`Go back ${b===1?'one day':'two days'}: ${ans}.`)]); }
+  if(lv>1&&Math.random()<.5){ const day=R(8,lv===2?28:31), ans=DAYS[md(d0+day-1)];
+    return MC(tx(`إذا كان أول أيام الشهر يوم ${DAYS[d0]}، فما اليوم الذي يوافق ${day} من الشهر نفسه؟`,`If the 1st of the month is a ${DAYS[d0]}, what day of the week is the ${day}th of the same month?`),ans,[DAYS[md(d0+day)],DAYS[md(d0+day-2)],DAYS[md(d0+day+2)]],
+     [tx(`من اليوم 1 إلى اليوم ${day} نتقدم ${day-1} ${day-1<=10?'أيام':'يوماً'}.`,`From the 1st to the ${day}th we move forward ${day-1} days.`),tx(`${x((day-1)+' ÷ 7')} باقيه ${(day-1)%7}، والأسابيع الكاملة تعيدنا إلى اليوم نفسه.`,`${x((day-1)+' ÷ 7')} leaves a remainder of ${(day-1)%7}, and full weeks bring us back to the same day.`),tx(`نتقدم ${(day-1)%7} من ${DAYS[d0]}: ${ans}.`,`Move ${(day-1)%7} days on from ${DAYS[d0]}: ${ans}.`)]); }
+  const k=lv===1?R(8,20):R(30,lv===2?100:365), ans=DAYS[md(d0+k)];
+  return MC(tx(`اليوم ${DAYS[d0]}. ما اليوم بعد ${k} ${k<=10?'أيام':'يوماً'}؟`,`Today is ${DAYS[d0]}. What day will it be in ${k} days?`),ans,[DAYS[md(d0+k+1)],DAYS[md(d0+k-1)],DAYS[md(d0+k%10)]].filter(v=>v!==ans).concat([DAYS[md(d0+k+3)]]),
+   [tx('كل 7 أيام يعود اليوم نفسه.','Every 7 days the same weekday comes back.'),tx(`${x(k+' ÷ 7 = '+Math.floor(k/7))} والباقي ${k%7}.`,`${x(k+' ÷ 7 = '+Math.floor(k/7))} with a remainder of ${k%7}.`),tx(`نتقدم ${k%7} من ${DAYS[d0]}: ${ans}.`,`Move ${k%7} days on from ${DAYS[d0]}: ${ans}.`)]);
+}
+function gConsec(lv){
+  const k=pick([3,5]), kind=pick(lv===2?['int','even']:['even','odd']), st=kind==='int'?1:2;
+  let a; do{ a=R(3,40); }while(kind==='even'&&a%2||kind==='odd'&&a%2===0);
+  const T=[...Array(k)].map((_,i)=>a+i*st), S=T.reduce((p,q)=>p+q,0), ask=pick(['big','small','mid']);
+  const ans=ask==='big'?T[k-1]:ask==='small'?T[0]:T[(k-1)/2];
+  const KN=tx({int:'أعداد صحيحة متتالية',even:'أعداد زوجية متتالية',odd:'أعداد فردية متتالية'}[kind],{int:'consecutive whole numbers',even:'consecutive even numbers',odd:'consecutive odd numbers'}[kind]);
+  return NUM(tx(`مجموع ${k===3?'ثلاثة':'خمسة'} ${KN} يساوي ${S}. ما ${ask==='big'?'أكبرها':ask==='small'?'أصغرها':'العدد الأوسط بينها'}؟`,`${k===3?'Three':'Five'} ${KN} add up to ${S}. What is ${ask==='big'?'the largest':ask==='small'?'the smallest':'the middle one'}?`),ans,[T[(k-1)/2],S/k+st*k,T[0]+1].filter(v=>v!==ans),
+   [tx(`العدد الأوسط يساوي متوسط الأعداد: ${x(S+' ÷ '+k+' = '+T[(k-1)/2])}`,`The middle number equals their average: ${x(S+' ÷ '+k+' = '+T[(k-1)/2])}`),tx(`الأعداد: ${T.join('، ')}`,`The numbers: ${T.join(', ')}`)]);
+}
+function gShare(lv){
+  const g=R(2,lv===1?6:9), m=sample([2,3,4,5,6,7],3), C=m.map(v=>v*g);
+  const F=tx(['التفاح','الموز','البرتقال'],['apples','bananas','oranges']);
+  return NUM(tx(`لدى سارة فاكهة: عدد ${F[0]} ${C[0]}، وعدد ${F[1]} ${C[1]}، وعدد ${F[2]} ${C[2]}. وتريد توزيعها على أطباق بحيث يكون في كل طبق العدد نفسه من كل نوع ولا يبقى شيء. ما أكبر عدد ممكن من الأطباق؟`,`Sara has ${C[0]} ${F[0]}, ${C[1]} ${F[1]} and ${C[2]} ${F[2]}. She wants to share them on plates so that every plate has the same number of each fruit and nothing is left over. What is the largest number of plates she can use?`),g,[Math.min(...C),g*2,g>2?g-1:g+3],
+   [tx('عدد الأطباق يجب أن يقسم كل عدد من الأعداد الثلاثة بلا باقٍ.','The number of plates must divide each of the three numbers with no remainder.'),tx(`أكبر عدد يقسم ${C.join(' و')} هو ${g} (القاسم المشترك الأكبر).`,`The largest number that divides ${C.join(', ')} is ${g} (the greatest common factor).`),tx(`في كل طبق: ${m.map((v,i)=>'من '+F[i]+' '+v).join('، ')}.`,`On each plate: ${m.map((v,i)=>v+' '+F[i]).join(', ')}.`)]);
+}
+function tgridSVG(n){ const W=150,H=130,A=[75,6],B=[4,124],C=[146,124]; const L=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]; let g=`<polygon points="${A} ${B} ${C}" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>`;
+  for(let k=1;k<n;k++){ const t=k/n; const seg=(p,q)=>`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--accent)" stroke-width="2"/>`;
+    g+=seg(L(A,B,t),L(A,C,t))+seg(L(B,A,t),L(B,C,t))+seg(L(C,A,t),L(C,B,t)); }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${tx('مثلث مقسّم إلى مثلثات صغيرة','A triangle divided into small triangles')}">${g}</svg>`; }
+function gTgrid(lv){
+  const n=lv===1?2:lv===2?R(2,3):R(3,4);
+  const up=[...Array(n)].map((_,i)=>{ const k=i+1,m=n-k+1; return m*(m+1)/2; }), dn=[...Array(Math.floor(n/2))].map((_,i)=>{ const k=i+1,m=n-2*k+1; return m*(m+1)/2; });
+  const tot=up.reduce((a,b)=>a+b,0)+dn.reduce((a,b)=>a+b,0), small=n*n;
+  return NUM(tx('كم مثلثاً يوجد في الشكل (بكل الأحجام)؟','How many triangles of all sizes are there in the figure?')+figs([[tgridSVG(n),'']]),tot,[small,small+1,tot+n],
+   [tx(`المثلثات المتجهة إلى الأعلى: ${up.map((v,i)=>`${v} بضلع ${i+1}`).join('، ')}.`,`Triangles pointing up: ${up.map((v,i)=>`${v} with side ${i+1}`).join(', ')}.`),tx(`المثلثات المتجهة إلى الأسفل: ${dn.map((v,i)=>`${v} بضلع ${i+1}`).join('، ')}.`,`Triangles pointing down: ${dn.map((v,i)=>`${v} with side ${i+1}`).join(', ')}.`),tx(`المجموع = ${x(up.concat(dn).join(' + ')+' = '+tot)}`,`Total = ${x(up.concat(dn).join(' + ')+' = '+tot)}`)]);
+}
+/* ---- science ---- */
+function gTravel(lv){
+  if(lv===3&&Math.random()<.5){ let D,v1,v2,t; do{ v1=pick([40,50,60,70,80,90]); v2=pick([40,50,60,70,80,90,100]); t=pick([1,2,3,1.5,2.5]); D=(v1+v2)*t; }while(!Number.isInteger(D));
+    return MC(tx(`انطلقت سيارتان في الوقت نفسه من مدينتين بينهما ${D} كم، وتسير كل منهما نحو الأخرى: الأولى بسرعة ${v1} كم/ساعة، والثانية بسرعة ${v2} كم/ساعة. بعد كم ساعة تلتقيان؟`,`Two cars leave two cities ${D} km apart at the same time and drive toward each other, one at ${v1} km/h and the other at ${v2} km/h. After how many hours do they meet?`),x(t),[x(t*2),x(D/v1),x(+(t/2).toFixed(2))].filter(v=>v!==x(t)).concat([x(t+1)]),
+     [tx('عندما تتحرك السيارتان نحو بعضهما تقلّ المسافة بينهما بمجموع سرعتيهما في كل ساعة.','When the cars drive toward each other, the gap between them shrinks by the sum of their speeds every hour.'),tx(`${x(v1+' + '+v2+' = '+(v1+v2))} كم في الساعة.`,`${x(v1+' + '+v2+' = '+(v1+v2))} km every hour.`),tx(`الزمن = ${x(D+' ÷ '+(v1+v2)+' = '+t)} ساعة.`,`Time = ${x(D+' ÷ '+(v1+v2)+' = '+t)} hours.`)]); }
+  const V=lv===1?[20,30,40,50,60]:[30,40,50,60,80,90,100,120], v1=pick(V), v2=pick(V.filter(v=>v!==v1)), T=[1,2,3,4,5,6], t1=pick(T), same=Math.random()<.35, t2=same?t1:pick(T.filter(t=>t!==t1));
+  const d1=v1*t1, d2=v2*t2, A=tx('السيارة','The car'), B=tx('الحافلة','The bus');
+  const ans=t1<t2?A:t2<t1?B:tx('تصلان في الوقت نفسه','Both arrive at the same time');
+  return MC(tx(`تبعد سيارة ${d1} كم عن إشارة مرور وتسير نحوها بسرعة ${v1} كم/ساعة، وتبعد حافلة ${d2} كم عن الإشارة نفسها وتسير نحوها بسرعة ${v2} كم/ساعة. أيهما تصل إلى الإشارة أولاً؟`,`A car is ${d1} km from a traffic light and drives toward it at ${v1} km/h. A bus is ${d2} km from the same light and drives toward it at ${v2} km/h. Which one reaches the light first?`),ans,[A,B,tx('تصلان في الوقت نفسه','Both arrive at the same time'),tx('لا يمكن معرفة ذلك','It cannot be known')].filter(o=>o!==ans),
+   [tx('الزمن = المسافة ÷ السرعة.','Time = distance ÷ speed.'),tx(`السيارة: ${x(d1+' ÷ '+v1+' = '+t1)} ساعة، والحافلة: ${x(d2+' ÷ '+v2+' = '+t2)} ساعة.`,`Car: ${x(d1+' ÷ '+v1+' = '+t1)} hours. Bus: ${x(d2+' ÷ '+v2+' = '+t2)} hours.`),tx('الأقرب ليس بالضرورة الأسرع وصولاً؛ المهم الزمن.','Being closer does not always mean arriving first; what matters is the time.')]);
+}
+function pulley2SVG(r1,r2,cross){ const s=10, R1=r1*s, R2=r2*s, x1=20+R1, x2=x1+R1+R2+50, y=Math.max(R1,R2)+12; let g='';
+  g+=cross?`<line x1="${x1}" y1="${y-R1}" x2="${x2}" y2="${y+R2}" stroke="var(--text-2)" stroke-width="2"/><line x1="${x1}" y1="${y+R1}" x2="${x2}" y2="${y-R2}" stroke="var(--text-2)" stroke-width="2"/>`:`<line x1="${x1}" y1="${y-R1}" x2="${x2}" y2="${y-R2}" stroke="var(--text-2)" stroke-width="2"/><line x1="${x1}" y1="${y+R1}" x2="${x2}" y2="${y+R2}" stroke="var(--text-2)" stroke-width="2"/>`;
+  g+=`<circle cx="${x1}" cy="${y}" r="${R1}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="3"/><text x="${x1}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700">1</text><circle cx="${x2}" cy="${y}" r="${R2}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="3"/><text x="${x2}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700">2</text>`;
+  return `<svg viewBox="0 0 ${x2+R2+20} ${2*y}" width="${Math.min(x2+R2+20,340)}" role="img" aria-label="${tx('بكرتان مختلفتان في الحجم','Two pulleys of different sizes')}">${g}</svg>`; }
+function gPulley2(lv){
+  let r1,r2,k; do{ r1=R(1,5); r2=R(1,5); k=R(1,6); }while(r1===r2||(k*r1)%r2);
+  const turns=k*r1/r2, cross=lv===3&&Math.random()<.5;
+  const q=tx(`نصف قطر البكرة الأولى (1) يساوي ${r1} سم، ونصف قطر البكرة الثانية (2) يساوي ${r2} سم، ويربطهما سير${cross?' متقاطع':''}. إذا دارت البكرة الأولى ${k===1?'دورة واحدة':k===2?'دورتين':k+' دورات'}، فكم دورة تدور البكرة الثانية؟`,`Pulley 1 has a radius of ${r1} cm and pulley 2 has a radius of ${r2} cm, and a${cross?' crossed':''} belt joins them. If pulley 1 turns ${k} ${k===1?'time':'times'}, how many times does pulley 2 turn?`);
+  return NUM(q+figs([[pulley2SVG(r1,r2,cross),'']]),turns,[k,k*r2/r1%1?k+r1:k*r2/r1,turns+1],
+   [tx('السير يقطع الطول نفسه على البكرتين، وطول محيط البكرة يتناسب مع نصف قطرها.','The belt moves the same length around both pulleys, and the distance around a pulley is proportional to its radius.'),tx(`دورة البكرة الأولى تعادل ${fr(r1,r2)} دورة من البكرة الثانية.`,`One turn of pulley 1 equals ${fr(r1,r2)} turn of pulley 2.`),tx(`${x(k+' × '+r1+' ÷ '+r2+' = '+turns)}. ${r2<r1?'البكرة الأصغر تدور أكثر.':'البكرة الأكبر تدور أقل.'}${cross?' والسير المتقاطع يعكس الاتجاه فقط، ولا يغيّر عدد الدورات.':''}`,`${x(k+' × '+r1+' ÷ '+r2+' = '+turns)}. ${r2<r1?'The smaller pulley turns more times.':'The bigger pulley turns fewer times.'}${cross?' The crossed belt only reverses the direction; it does not change the number of turns.':''}`)]);
+}
+SCIQ.push(
+ [2,['تنزلق ثلاث كتل مختلفة الكتلة في الوقت نفسه من قمة سطح مائل أملس تماماً (بلا احتكاك). أيها تصل إلى أسفل السطح أولاً؟','تصل الثلاث معاً',['الكتلة الأثقل','الكتلة الأخف','الكتلة المتوسطة'],'على سطح أملس بلا احتكاك تتسارع الأجسام بالمقدار نفسه مهما اختلفت كتلتها.'],
+    ['Three blocks of different masses slide at the same time from the top of a perfectly smooth (frictionless) slope. Which one reaches the bottom first?','All three arrive together',['The heaviest block','The lightest block','The middle block'],'On a smooth slope with no friction, objects speed up at the same rate whatever their mass.']],
+ [3,['أسطوانتان متساويتان في الكتلة والحجم: إحداهما مصمتة والأخرى مفرغة من الداخل، تُركتا تتدحرجان معاً على سطح مائل. أيهما تصل أولاً؟','الأسطوانة المصمتة',['الأسطوانة المفرغة','تصلان معاً','لا تتدحرج أي منهما'],'كتلة الأسطوانة المفرغة بعيدة عن محورها فتحتاج طاقة أكبر لتدور، فتتحرك أبطأ من المصمتة.'],
+    ['Two cylinders have the same mass and size: one is solid and the other is hollow. They roll down a slope together. Which one reaches the bottom first?','The solid cylinder',['The hollow cylinder','They arrive together','Neither of them rolls'],'The hollow cylinder’s mass is far from its center, so it needs more energy to spin and moves more slowly than the solid one.']],
+ [2,['قُذفت كرة إلى الأعلى. عند أي نقطة تكون طاقة وضعها أكبر ما يمكن؟','عند أعلى نقطة تصل إليها',['لحظة خروجها من اليد','في منتصف الطريق إلى الأعلى','لحظة وصولها إلى الأرض'],'طاقة الوضع تزداد بازدياد الارتفاع، فتكون أكبر ما يمكن عند أعلى نقطة.'],
+    ['A ball is thrown straight up. At which point is its potential energy greatest?','At the highest point it reaches',['The moment it leaves the hand','Halfway up','The moment it hits the ground'],'Potential energy grows with height, so it is greatest at the highest point.']],
+ [2,['ثلاثة مصابيح موصولة على التوالي في دائرة واحدة. إذا احترق أحدها، ماذا يحدث للمصباحين الآخرين؟','ينطفئان',['يزداد ضوؤهما','يبقيان مضاءين كما هما','ينطفئ واحد ويبقى الآخر'],'في التوصيل على التوالي يمر التيار في مسار واحد، فإذا انقطع عند مصباح انقطع عن الجميع.'],
+    ['Three lamps are connected in series in one circuit. If one of them burns out, what happens to the other two?','They go out',['They get brighter','They stay lit as before','One goes out and the other stays lit'],'In a series circuit the current has only one path, so if it breaks at one lamp it stops for all of them.']],
+ [1,['أي هذه المواد يسمح بمرور الكهرباء من البطارية إلى المصباح؟','سلك نحاسي',['عود خشبي','مسطرة بلاستيكية','خيط قطني'],'النحاس فلز موصل جيد للكهرباء، أما الخشب والبلاستيك والقطن فمواد عازلة.'],
+    ['Which of these lets electricity flow from a battery to a lamp?','A copper wire',['A wooden stick','A plastic ruler','A cotton thread'],'Copper is a metal that conducts electricity well, while wood, plastic and cotton are insulators.']],
+ [3,['عُلّقت ورقتان متقابلتان بينهما مسافة صغيرة، ونُفخ الهواء بسرعة بينهما. ماذا يحدث؟','تقتربان من بعضهما',['تبتعدان عن بعضهما','تبقيان في مكانهما','تتحركان إلى الأعلى'],'الهواء السريع بين الورقتين يقلّ ضغطه، فيدفعهما الهواء الأبطأ من الخارج نحو بعضهما.'],
+    ['Two sheets of paper hang facing each other with a small gap between them, and air is blown quickly through the gap. What happens?','They move toward each other',['They move apart','They stay where they are','They move upward'],'The fast-moving air between the sheets has lower pressure, so the slower air outside pushes them together.']],
+ [1,['إلى أي اتجاه تشير إبرة البوصلة عادةً؟','إلى الشمال',['إلى الشرق','إلى الغرب','إلى أي اتجاه نديرها إليه'],'إبرة البوصلة مغناطيس صغير يتجه نحو الشمال بسبب مغناطيسية الأرض.'],
+    ['Which way does a compass needle usually point?','North',['East','West','Whichever way we turn it'],'A compass needle is a small magnet that lines up toward the north because of Earth’s magnetism.']],
+ [2,['سُخّن وعاءان بلهبين متماثلين: الأول فيه كوب ماء والثاني فيه لتران من الماء نفسه. أيهما يسخن أسرع؟','الوعاء الذي فيه كمية أقل',['الوعاء الذي فيه كمية أكبر','يسخنان بالسرعة نفسها','لا يمكن معرفة ذلك'],'الكمية الأقل من الماء تحتاج حرارة أقل لترتفع درجة حرارتها بالمقدار نفسه.'],
+    ['Two pots are heated on identical flames: the first holds a cup of water and the second holds two liters of the same water. Which one heats up faster?','The pot with less water',['The pot with more water','Both at the same speed','It cannot be known'],'A smaller amount of water needs less heat to raise its temperature by the same amount.']],
+ [1,['أين يكون دفع صندوق ثقيل أسهل؟','على أرضية ملساء',['على سجادة سميكة','على الرمل','على العشب'],'الأرضية الملساء احتكاكها أقل، فنحتاج قوة أقل لدفع الصندوق.'],
+    ['Where is it easiest to push a heavy box?','On a smooth floor',['On a thick carpet','On sand','On grass'],'A smooth floor has less friction, so less force is needed to push the box.']],
+ [2,['تتحرك كرة داخل أنبوب على شكل حرف U، فتنزل من أحد طرفيه وتصعد في الطرف الآخر. أين تكون سرعتها أكبر ما يمكن؟','عند أخفض نقطة في الأنبوب',['عند بداية النزول','عند أعلى الطرف الآخر','سرعتها ثابتة طوال الطريق'],'أثناء النزول تتحول طاقة الوضع إلى طاقة حركة، فتكون الحركة أسرع عند أخفض نقطة.'],
+    ['A ball moves inside a U-shaped tube: it rolls down one side and up the other. Where is it moving fastest?','At the lowest point of the tube',['Just as it starts rolling down','At the top of the other side','Its speed is the same all the way'],'As it goes down, potential energy turns into kinetic energy, so it moves fastest at the lowest point.']],
+);
+/* ---- mental flexibility ---- */
+const NAMES=tx(['أحمد','سارة','خالد','نورة','فهد','ريم','سعد','هند'],['Ahmed','Sara','Khalid','Noura','Fahad','Reem','Saad','Hind']);
+const FEM=new Set(['سارة','نورة','ريم','هند']), fem=n=>FEM.has(n);
+const agr=(v,n)=>EN||!fem(n)?v:v.replace(/(^|\s)ي(?=\S)/,'$1ت').replace('درجته','درجتها');
+function gOrder(lv){
+  const n=lv===1?3:lv===2?4:5, P=sample(NAMES,n), A=pick([0,1,2]);
+  const AT=EN?[['taller than','shorter than','the tallest','the shortest','second tallest'],['older than','younger than','the oldest','the youngest','second oldest'],['got a higher score than','got a lower score than','the highest score','the lowest score','second highest score']]
+   :[['أطول من','أقصر من','الأطول','الأقصر','الثاني في الطول'],['أكبر سناً من','أصغر سناً من','الأكبر سناً','الأصغر سناً','الثاني في العمر'],['درجته أعلى من','درجته أقل من','صاحب أعلى درجة','صاحب أقل درجة','صاحب ثاني أعلى درجة']];
+  const at=AT[A], pairs=shuffle([...Array(n-1)].map((_,i)=>[P[i],P[i+1]]));
+  const clue=([a,b])=>Math.random()<.5?`${a} ${agr(at[0],a)} ${b}`:`${b} ${agr(at[1],b)} ${a}`;
+  const ask=pick(lv===1?[0,1]:[0,1,2]), ans=ask===0?P[0]:ask===1?P[n-1]:P[1];
+  const qw=EN?(A===2?['Who got the highest score?','Who got the lowest score?','Who got the second highest score?'][ask]:`Who is ${[at[2],at[3],'the '+at[4]][ask]}?`):`من ${[at[2],at[3],at[4]][ask]}؟`;
+  return MC(`<div class="passage">${pairs.map(clue).join('<br>')}</div>${qw}`,ans,P.filter(p=>p!==ans).slice(0,3),
+   [tx('نرتّب الأشخاص من الأعلى إلى الأقل باستعمال كل عبارة.','Put the people in order, from most to least, using each statement.'),tx(`الترتيب: ${P.join(' ← ')}`,`The order: ${P.join(' → ')}`),tx(`إذن الإجابة: ${ans}.`,`So the answer is ${ans}.`)],'txt');
+}
+function gLogic(lv){
+  const n=lv===3?4:3, P=sample(NAMES,n);
+  const IT=EN?[['by car','by train','by plane','by ship'],['apples','oranges','grapes','bananas'],['football','basketball','chess','tennis']]:[['بالسيارة','بالقطار','بالطائرة','بالسفينة'],['التفاح','البرتقال','العنب','الموز'],['كرة القدم','كرة السلة','الشطرنج','التنس']];
+  const VB=EN?[['travels','does not travel','Who travels'],['likes','does not like','Who likes'],['plays','does not play','Who plays']]:[['يسافر','لا يسافر','من يسافر'],['يحب','لا يحب','من يحب'],['يمارس','لا يمارس','من يمارس']];
+  const ty=R(0,2), I=IT[ty].slice(0,n), V=VB[ty], perms=a=>a.length<2?[a]:a.flatMap((v,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(p=>[v,...p]));
+  for(let t=0;t<200;t++){
+    const sol=shuffle(I.slice()), all=perms(I), C=[], cands=shuffle(P.flatMap((p,i)=>I.map(it=>({p:i,it,pos:sol[i]===it})))).filter(c=>!c.pos||Math.random()<.3);
+    let alive=all.slice();
+    for(const c of cands){ const nx=alive.filter(s=>c.pos?s[c.p]===c.it:s[c.p]!==c.it); if(nx.length<alive.length){ C.push(c); alive=nx; } if(alive.length===1) break; }
+    if(alive.length!==1||C.length>n+1||C.filter(c=>c.pos).length>1) continue;
+    const askP=Math.random()<.5, k=R(0,n-1);
+    const q=askP?tx(`${ty===0?'فكيف':'فماذا'} ${agr(V[0],P[k])} ${P[k]}؟`,`What does ${P[k]} ${ty===0?'travel by':ty===1?'like':'play'}?`):tx(`${V[2]} ${sol[k]}؟`,`${V[2]} ${sol[k]}?`);
+    const ans=askP?cap(sol[k]):P[k], opts=askP?I.map(cap):P;
+    const clues=C.map(c=>`${P[c.p]} ${agr(c.pos?V[0]:V[1],P[c.p])} ${c.it}`);
+    const intro=tx(`${P.join('، ')}: كلٌّ منهم ${ty===0?'يسافر بوسيلة مختلفة':ty===1?'يحب فاكهة مختلفة':'يمارس رياضة مختلفة'} من: ${I.join('، ')}.`,`${P.join(', ')}: each one ${ty===0?'travels in a different way':ty===1?'likes a different fruit':'plays a different sport'}, from: ${I.join(', ')}.`);
+    return MC(`<div class="passage">${intro}<br>${clues.join('<br>')}</div>${q}`,ans,opts.filter(o=>o!==ans),
+     [tx('نرسم جدولاً ونشطب ما تنفيه كل عبارة، ثم نبحث عن الخانة الوحيدة الباقية في كل صف أو عمود.','Draw a table, cross out whatever each statement rules out, then look for the only box left in each row or column.'),tx(`الحل الوحيد الذي يوافق كل العبارات: ${P.map((p,i)=>`${p} ← ${sol[i]}`).join('، ')}.`,`The only arrangement that fits every statement: ${P.map((p,i)=>`${p} → ${sol[i]}`).join(', ')}.`)],'txt');
+  }
+  return gOrder(lv);
+}
+const SYMS=['star','circle','square'];
+function symSVG(k,x0,y0,s=26){ const c=s/2;
+  if(k==='star'){ const P=[...Array(10)].map((_,i)=>{ const r=i%2?c*.45:c, t=(-90+i*36)*Math.PI/180; return `${(x0+c+r*Math.cos(t)).toFixed(1)},${(y0+c+r*Math.sin(t)).toFixed(1)}`; }); return `<polygon points="${P.join(' ')}" fill="#e0a23b"/>`; }
+  if(k==='circle') return `<circle cx="${x0+c}" cy="${y0+c}" r="${c*.85}" fill="var(--accent)"/>`;
+  return `<rect x="${x0+3}" y="${y0+3}" width="${s-6}" height="${s-6}" fill="var(--ok)"/>`; }
+function gSym(lv){
+  const v={star:R(2,lv===1?6:12),circle:R(2,lv===1?6:12),square:R(2,lv===1?6:12)}; if(new Set(Object.values(v)).size<3) return gSym(lv);
+  const [A,B,C]=shuffle(SYMS.slice()), NM=tx({star:'النجمة',circle:'الدائرة',square:'المربع'},{star:'the star',circle:'the circle',square:'the square'});
+  const rows=lv===1?[[A,A,A],shuffle([A,A,B])]:[[A,A,A],shuffle([A,B,B]),shuffle([B,C,C])];
+  const S=rows.map(r=>r.reduce((s,k)=>s+v[k],0)), target=lv===1?B:C, cs=36;
+  const order=shuffle(rows.map((r,i)=>i));
+  let g=''; order.forEach((ri,y)=>{ rows[ri].forEach((k,xx)=>{ g+=`<rect x="${xx*cs}" y="${y*cs}" width="${cs}" height="${cs}" fill="var(--surface)" stroke="var(--track)"/>`+symSVG(k,xx*cs+5,y*cs+5); }); g+=`<text x="${3*cs+10}" y="${y*cs+24}" direction="ltr" font-size="16" font-weight="700">= ${S[ri]}</text>`; });
+  const fig=`<svg viewBox="0 0 ${3*cs+60} ${rows.length*cs}" width="${3*cs+60}" role="img" aria-label="${tx('شبكة رموز','Symbol grid')}">${g}</svg>`;
+  const steps=[tx(`الصف الذي فيه ثلاث مرات ${NM[A]}: ${NM[A]} = ${x(S[0]+' ÷ 3 = '+v[A])}`,`The row with ${NM[A]} three times: ${NM[A]} = ${x(S[0]+' ÷ 3 = '+v[A])}`)];
+  if(lv===1) steps.push(tx(`الصف الآخر: ${NM[B]} = ${x(S[1]+' − 2 × '+v[A]+' = '+v[B])}`,`The other row: ${NM[B]} = ${x(S[1]+' − 2 × '+v[A]+' = '+v[B])}`));
+  else steps.push(tx(`صف ${NM[A]} مع ${NM[B]} مرتين: ${NM[B]} = ${x('('+S[1]+' − '+v[A]+') ÷ 2 = '+v[B])}`,`The row with ${NM[A]} and ${NM[B]} twice: ${NM[B]} = ${x('('+S[1]+' − '+v[A]+') ÷ 2 = '+v[B])}`),tx(`صف ${NM[B]} مع ${NM[C]} مرتين: ${NM[C]} = ${x('('+S[2]+' − '+v[B]+') ÷ 2 = '+v[C])}`,`The row with ${NM[B]} and ${NM[C]} twice: ${NM[C]} = ${x('('+S[2]+' − '+v[B]+') ÷ 2 = '+v[C])}`));
+  return NUM(tx(`لكل رمز قيمة ثابتة، والعدد بجانب كل صف هو مجموع قيم رموزه. ما قيمة ${NM[target]}؟`,`Each symbol stands for a fixed number, and the number beside each row is the total of its symbols. What is the value of ${NM[target]}?`)+figs([[fig,'']]),v[target],Object.values(v).filter(z=>z!==v[target]).concat([S[order[0]]]),steps);
+}
+const LCOL=['#d1495b','#2e86ab','#e0a23b'];
+function latinCell(sh,col,s=40){ const c=s/2, f=col; if(sh===0) return `<circle cx="${c}" cy="${c}" r="${c*.7}" fill="${f}"/>`; if(sh===1) return `<polygon points="${c},${s*.15} ${s*.87},${s*.85} ${s*.13},${s*.85}" fill="${f}"/>`; if(sh===2) return `<rect x="${s*.18}" y="${s*.18}" width="${s*.64}" height="${s*.64}" fill="${f}"/>`; const P=[...Array(5)].map((_,i)=>{ const t=(-90+i*72)*Math.PI/180; return `${(c+c*.72*Math.cos(t)).toFixed(1)},${(c+c*.72*Math.sin(t)).toFixed(1)}`; }); return `<polygon points="${P.join(' ')}" fill="${f}"/>`; }
+function gLatin(lv){
+  const L=()=>{ const p=shuffle([0,1,2]), s=R(1,2); return [0,1,2].map(r=>[0,1,2].map(c=>p[(r*s+c)%3])); };
+  const SH=L(), CO=lv===1?null:L(), cols=shuffle(LCOL.slice()), mono='var(--accent)';
+  const mr=R(0,2), mc=R(0,2), s=40, col=(r,c)=>CO?cols[CO[r][c]]:mono;
+  let g=''; for(let r=0;r<3;r++) for(let c=0;c<3;c++){ g+=`<g transform="translate(${c*s},${r*s})"><rect width="${s}" height="${s}" fill="var(--surface)" stroke="var(--track)"/>${r===mr&&c===mc?`<text x="${s/2}" y="${s/2+7}" text-anchor="middle" font-size="22" font-weight="700" fill="var(--accent)">?</text>`:latinCell(SH[r][c],col(r,c))}</g>`; }
+  const grid=`<svg viewBox="0 0 ${3*s} ${3*s}" width="${3*s+10}" role="img" aria-label="${tx('شبكة أشكال','Grid of shapes')}">${g}</svg>`;
+  const one=(sh,cl)=>`<svg viewBox="0 0 40 40" width="44" role="img">${latinCell(sh,cl)}</svg>`;
+  const okSh=SH[mr][mc], okC=col(mr,mc), otherSh=[0,1,2].filter(v=>v!==okSh), otherC=CO?cols.filter(v=>v!==okC):[mono];
+  const wr=CO?[one(otherSh[0],okC),one(okSh,otherC[0]),one(otherSh[1],otherC[1])]:[one(otherSh[0],mono),one(otherSh[1],mono),one(3,mono)];
+  return MC(tx('ما الشكل الذي يوضع مكان علامة الاستفهام؟','Which shape goes in place of the question mark?')+figs([[grid,'']]),one(okSh,okC),wr,
+   [tx(`في كل صف وكل عمود يظهر كل شكل مرة واحدة${CO?'، وكذلك كل لون':''}.`,`In every row and every column, each shape appears exactly once${CO?', and so does each color':''}.`),tx('نبحث عن الشكل الناقص في صف علامة الاستفهام، ونتأكد أنه ناقص في عمودها أيضاً.','Find the shape missing from the question mark’s row, and check that it is also missing from its column.'),...(CO?[tx('ثم نختار اللون الناقص بالطريقة نفسها.','Then choose the missing color the same way.')]:[])],'fig');
+}
+/* ---- verbal ---- */
+const WSEQ=EN?[
+ ['Fajr','Dhuhr','Asr','Maghrib','Isha'],['seed','sprout','young plant','flower','fruit'],['second','minute','hour','day','week','month','year'],
+ ['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Akhirah'],['Sunday','Monday','Tuesday','Wednesday','Thursday'],
+ ['kindergarten','primary school','intermediate school','secondary school','university'],['village','city','country','continent'],['millimeter','centimeter','meter','kilometer'],
+ ['baby','child','teenager','young adult','middle-aged adult','elderly person'],
+]:[
+ ['الفجر','الظهر','العصر','المغرب','العشاء'],['بذرة','بادرة','نبتة صغيرة','زهرة','ثمرة'],['ثانية','دقيقة','ساعة','يوم','أسبوع','شهر','سنة'],
+ ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة'],['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'],
+ ['الروضة','المرحلة الابتدائية','المرحلة المتوسطة','المرحلة الثانوية','الجامعة'],['قرية','مدينة','دولة','قارة'],['مليمتر','سنتيمتر','متر','كيلومتر'],
+ ['رضيع','طفل','مراهق','شاب','كهل','شيخ'],
+];
+function gWSeq(lv){
+  const L=pick(WSEQ.filter(l=>l.length>=4)), k=lv===1?3:R(3,Math.min(4,L.length-1)), s=R(0,L.length-k-1), shown=L.slice(s,s+k), ans=L[s+k];
+  const mid=lv===3&&k>=3&&Math.random()<.5, mi=1+R(0,k-2), q2=mid?shown.map((w,i)=>i===mi?'؟'.replace('؟',tx('؟','?')):w).concat([ans]):shown;
+  const right=mid?shown[mi]:ans, other=WSEQ.filter(l=>l!==L).flat();
+  const wr=shuffle([...L.filter(w=>!q2.includes(w)&&w!==right).slice(0,2),...sample(other,3)]).slice(0,3);
+  return MC(`${mid?tx('ما الكلمة الناقصة في هذا الترتيب؟','Which word is missing from this order?'):tx('ما الكلمة التي تأتي بعد ذلك في الترتيب؟','Which word comes next in the order?')}<div class="passage">${q2.join(tx('، ',', '))}${mid?'':tx('، ...',', ...')}</div>`,right,wr,
+   [tx(`الكلمات مرتّبة بترتيبها الطبيعي: ${L.join('، ')}.`,`The words follow their natural order: ${L.join(', ')}.`),tx(`إذن الكلمة المطلوبة «${right}».`,`So the word is “${right}”.`)],'txt');
+}
+const INF=EN?[
+ [1,'Reem finished her homework, then went out to play in the garden.','Reem did her homework before playing',['Reem played before doing her homework','Reem does not like playing','Reem had no homework']],
+ [1,'The shop closed early because the power went out in the market.','The power cut made the shop close early',['The shop closes early every day','The shop owner was ill','The market never has electricity']],
+ [1,'Salem was so thirsty after the match that he drank two bottles of water.','The match made Salem very thirsty',['Salem does not like water','Salem lost the match','The bottles were empty']],
+ [2,'Although the test was difficult, most of the class passed.','Most students passed even though the test was hard',['The test was easy','Most students failed','Nobody studied for the test']],
+ [2,'The farmer covered his plants with plastic sheets when he heard that frost was coming.','He wanted to protect his plants from the cold',['He wanted to protect his plants from insects','He wanted his plants to get more sunlight','He was going to sell his plants']],
+ [2,'Huda carries a small notebook to write down every new word she reads.','Huda wants to learn more words',['Huda does not like reading','Huda often forgets her notebook','Huda writes a story every day']],
+ [2,'Since the new bridge opened, the trip from the village to the city takes half the time.','The bridge made the trip shorter',['The bridge made the trip longer','People stopped going to the city','The bridge has been closed']],
+ [3,'The museum is free on Fridays, so it is usually crowded on that day.','Free entry brings more visitors on Fridays',['The museum is closed on Fridays','Few people visit on Fridays','The museum is free every day']],
+ [3,'Scientists noticed that the birds left the island a few weeks after the trees were cut down.','Cutting the trees may have made the birds leave',['The birds cut down the trees','The birds came back when the trees were cut','There were never birds on the island']],
+ [3,'Khalid sold his bicycle and started walking to school, which is close to his home.','Khalid’s school is near enough to walk to',['Khalid’s school is far from his home','Khalid bought a new bicycle','Khalid stopped going to school']],
+ [3,'Not every student who loves science wants to become a scientist.','Some students who love science want other jobs',['No student who loves science wants to be a scientist','Every scientist disliked science at school','Only scientists love science']],
+]:[
+ [1,'أنهت ريم واجباتها، ثم خرجت لتلعب في الحديقة.','أدّت ريم واجباتها قبل اللعب',['لعبت ريم قبل أداء واجباتها','ريم لا تحب اللعب','لم يكن على ريم واجبات']],
+ [1,'أُغلق المحل مبكراً لأن الكهرباء انقطعت عن السوق.','انقطاع الكهرباء جعل المحل يُغلق مبكراً',['يُغلق المحل مبكراً كل يوم','صاحب المحل كان مريضاً','لا توجد كهرباء في السوق أبداً']],
+ [1,'عطش سالم بعد المباراة كثيراً حتى شرب زجاجتي ماء.','المباراة جعلت سالماً عطشان جداً',['سالم لا يحب الماء','خسر سالم المباراة','كانت الزجاجتان فارغتين']],
+ [2,'على الرغم من صعوبة الاختبار، نجح معظم طلاب الفصل.','نجح معظم الطلاب مع أن الاختبار كان صعباً',['كان الاختبار سهلاً','رسب معظم الطلاب','لم يذاكر أحد للاختبار']],
+ [2,'غطّى المزارع نباتاته بأغطية بلاستيكية عندما سمع أن الصقيع قادم.','أراد حماية نباتاته من البرد',['أراد حماية نباتاته من الحشرات','أراد أن تحصل نباتاته على ضوء أكثر','كان سيبيع نباتاته']],
+ [2,'تحمل هدى دفتراً صغيراً تكتب فيه كل كلمة جديدة تقرؤها.','هدى تريد أن تتعلم كلمات أكثر',['هدى لا تحب القراءة','تنسى هدى دفترها كثيراً','تكتب هدى قصة كل يوم']],
+ [2,'منذ افتتاح الجسر الجديد صارت الرحلة من القرية إلى المدينة تستغرق نصف الوقت.','الجسر جعل الرحلة أقصر',['الجسر جعل الرحلة أطول','توقف الناس عن الذهاب إلى المدينة','الجسر مغلق']],
+ [3,'الدخول إلى المتحف مجاني يوم الجمعة، لذلك يكون مزدحماً عادةً في ذلك اليوم.','الدخول المجاني يجذب زواراً أكثر يوم الجمعة',['المتحف مغلق يوم الجمعة','قليل من الناس يزورونه يوم الجمعة','الدخول مجاني كل يوم']],
+ [3,'لاحظ العلماء أن الطيور غادرت الجزيرة بعد أسابيع من قطع أشجارها.','ربما كان قطع الأشجار سبباً في رحيل الطيور',['الطيور هي التي قطعت الأشجار','عادت الطيور عندما قُطعت الأشجار','لم تكن في الجزيرة طيور أبداً']],
+ [3,'باع خالد دراجته وصار يمشي إلى المدرسة القريبة من بيته.','مدرسة خالد قريبة بما يكفي للمشي إليها',['مدرسة خالد بعيدة عن بيته','اشترى خالد دراجة جديدة','توقف خالد عن الذهاب إلى المدرسة']],
+ [3,'ليس كل طالب يحب العلوم يريد أن يصبح عالِماً.','بعض الطلاب الذين يحبون العلوم يريدون مهناً أخرى',['لا يوجد طالب يحب العلوم يريد أن يصبح عالِماً','كل العلماء كرهوا العلوم في المدرسة','العلماء وحدهم يحبون العلوم']],
+];
+function gInf(lv){ const e=pick(INF.filter(z=>z[0]<=lv&&z[0]>=lv-1)); return MC(`${tx('اقرأ العبارة:','Read the sentence:')}<div class="passage">${e[1]}</div>${tx('ماذا نفهم منها؟','What can we understand from it?')}`,e[2],e[3],[tx('نختار ما تدل عليه العبارة فعلاً، لا ما قد يكون صحيحاً من خارجها.','Choose what the sentence actually tells us, not something that might be true for other reasons.'),tx(`العبارة تدل على أن: ${e[2]}.`,`The sentence shows that: ${e[2]}.`)],'txt'); }
+
 /* ================= registry ================= */
 const SECS=EN?{
- math:{t:'Mathematical and spatial reasoning',d:'Number sequences and grids, balance scales, matchstick patterns, number circles, fractions, charts, counting shapes, rotating and folding shapes, and cube nets.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1],[gPair,1],[gBalSq,1],[gSticks,1],[gWheel,1],[gFrac,1],[gCount,1],[gAvg,2],[gTime,2]]},
- sci:{t:'Scientific and mechanical reasoning',d:'Gears, levers, pulleys and belts, heat and electric circuits, designing experiments, reading tables, classification, density, and science concepts.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3],[gBelts,1],[gRod,1],[gSciQ,1],[gSciQ,1],[gCircuit,2]]},
- flex:{t:'Mental flexibility',d:'Operations with new rules, swapped signs, secret codes, renamed words, letter and shape series, moving dots, and the odd shape out.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2],[gDot,1],[gRen,1]]},
- lang:{t:'Verbal reasoning and reading comprehension',d:'Word analogies (two and three words), synonyms and antonyms, the odd word out, completing sentences, logical conclusions, and short passages.',ic:'Aa',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1],[gAna3,1],[gSyl,2]]},
+ math:{t:'Mathematical and spatial reasoning',d:'Number sequences and grids, divisibility, probability, fractions and percents, balance scales, matchstick patterns, number circles, charts, calendars, word problems, counting shapes, painted cubes, rotating and folding shapes, and cube nets.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1],[gPair,1],[gBalSq,1],[gSticks,1],[gWheel,1],[gFrac,1],[gCount,1],[gAvg,2],[gTime,2],[gDiv,1],[gProb,1],[gPart,1],[gHeads,1],[gDay,2],[gPie,2],[gPaint,2],[gCal,1],[gConsec,2],[gShare,1],[gTgrid,1]]},
+ sci:{t:'Scientific and mechanical reasoning',d:'Gears, levers, pulleys and belts, heat and electric circuits, designing experiments, reading tables, classification, density, and science concepts.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3],[gBelts,1],[gRod,1],[gSciQ,1],[gSciQ,1],[gSciQ,1],[gCircuit,2],[gTravel,1],[gPulley2,2]]},
+ flex:{t:'Mental flexibility',d:'Operations with new rules, swapped signs, secret codes, renamed words, ordering and logic puzzles, symbol and shape grids, letter and shape series, moving dots, and the odd shape out.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2],[gDot,1],[gRen,1],[gOrder,1],[gLogic,2],[gSym,1],[gLatin,1]]},
+ lang:{t:'Verbal reasoning and reading comprehension',d:'Word analogies (two and three words), synonyms and antonyms, the odd word out, ordered words, completing sentences, inference, logical conclusions, and short passages.',ic:'Aa',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1],[gAna3,1],[gSyl,2],[gWSeq,1],[gInf,1]]},
 }:{
- math:{t:'الاستدلال الرياضي والمكاني',d:'متتابعات وشبكات أعداد، وموازين، وأنماط أعواد الكبريت، ودوائر الأعداد، والكسور، والرسوم البيانية، وعدّ الأشكال، وتدوير الأشكال وطيّها، وشبكات المكعب.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1],[gPair,1],[gBalSq,1],[gSticks,1],[gWheel,1],[gFrac,1],[gCount,1],[gAvg,2],[gTime,2]]},
- sci:{t:'الاستدلال العلمي والميكانيكي',d:'التروس والروافع والبكرات والسيور، والحرارة والدوائر الكهربائية، وتصميم التجارب، وقراءة الجداول، والتصنيف، والكثافة، ومفاهيم علمية.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3],[gBelts,1],[gRod,1],[gSciQ,1],[gSciQ,1],[gCircuit,2]]},
- flex:{t:'المرونة العقلية',d:'عمليات بقواعد جديدة، وتبديل العلامات، والرموز السرية، والكلمات بأسماء جديدة، وسلاسل الحروف والأشكال، والنقاط المتحركة، والشكل المختلف.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2],[gDot,1],[gRen,1]]},
- lang:{t:'الاستدلال اللغوي وفهم المقروء',d:'التناظر اللفظي (بين كلمتين وثلاث كلمات)، والمرادف والضد، والكلمة المختلفة، وإكمال الجمل، والاستنتاج المنطقي، وفهم نصوص قصيرة.',ic:'ض',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1],[gAna3,1],[gSyl,2]]},
+ math:{t:'الاستدلال الرياضي والمكاني',d:'متتابعات وشبكات أعداد، وقابلية القسمة، والاحتمالات، والكسور والنسب المئوية، وموازين، وأنماط أعواد الكبريت، ودوائر الأعداد، والرسوم البيانية، والتقويم، ومسائل لفظية، وعدّ الأشكال، والمكعبات الملوّنة، وتدوير الأشكال وطيّها، وشبكات المكعب.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1],[gPair,1],[gBalSq,1],[gSticks,1],[gWheel,1],[gFrac,1],[gCount,1],[gAvg,2],[gTime,2],[gDiv,1],[gProb,1],[gPart,1],[gHeads,1],[gDay,2],[gPie,2],[gPaint,2],[gCal,1],[gConsec,2],[gShare,1],[gTgrid,1]]},
+ sci:{t:'الاستدلال العلمي والميكانيكي',d:'التروس والروافع والبكرات والسيور، والحرارة والدوائر الكهربائية، وتصميم التجارب، وقراءة الجداول، والتصنيف، والكثافة، ومفاهيم علمية.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3],[gBelts,1],[gRod,1],[gSciQ,1],[gSciQ,1],[gSciQ,1],[gCircuit,2],[gTravel,1],[gPulley2,2]]},
+ flex:{t:'المرونة العقلية',d:'عمليات بقواعد جديدة، وتبديل العلامات، والرموز السرية، والكلمات بأسماء جديدة، وألغاز الترتيب والمنطق، وشبكات الرموز والأشكال، وسلاسل الحروف والأشكال، والنقاط المتحركة، والشكل المختلف.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2],[gDot,1],[gRen,1],[gOrder,1],[gLogic,2],[gSym,1],[gLatin,1]]},
+ lang:{t:'الاستدلال اللغوي وفهم المقروء',d:'التناظر اللفظي (بين كلمتين وثلاث كلمات)، والمرادف والضد، والكلمة المختلفة، وترتيب الكلمات، وإكمال الجمل، وفهم العبارات، والاستنتاج المنطقي، وفهم نصوص قصيرة.',ic:'ض',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1],[gAna3,1],[gSyl,2],[gWSeq,1],[gInf,1]]},
 };
 const SK=Object.keys(SECS);
 const LV=EN?{1:{t:'Level 1',g:'Grades 3, 4 and 5 (primary)'},2:{t:'Level 2',g:'Grade 6 (primary) and 1st and 2nd intermediate'},3:{t:'Level 3',g:'3rd intermediate and 1st secondary'}}
