@@ -638,6 +638,9 @@ const REL=EN?[
  {lv:2,n:'a worker and their workplace',p:[['doctor','hospital'],['teacher','school'],['baker','bakery'],['farmer','farm'],['judge','court'],['pharmacist','pharmacy']]},
  {lv:2,n:'a raw material and something made from it',p:[['wheat','bread'],['grapes','raisins'],['milk','cheese'],['cotton','cloth'],['sand','glass'],['wool','sweater']]},
  {lv:2,n:'a quantity and its unit of measurement',p:[['length','meter'],['mass','kilogram'],['time','second'],['capacity','liter'],['temperature','degree']]},
+ {lv:1,n:'a container and what is kept in it',p:[['wallet','money'],['vase','flowers'],['envelope','letter'],['frame','photo'],['closet','clothes']]},
+ {lv:1,n:'one item and the item that comes after it',p:[['January','February'],['Monday','Tuesday'],['spring','summer'],['first','second'],['morning','noon']]},
+ {lv:2,n:'a cause and its result',p:[['fire','smoke'],['rain','flood'],['germ','illness'],['exercise','fitness'],['studying','success']]},
 ]:[
  {lv:1,n:'أداة واستعمالها',p:[['مقص','قص'],['قلم','كتابة'],['مفتاح','فتح'],['ممحاة','مسح'],['منشار','نشر'],['إبرة','خياطة'],['مكنسة','كنس']]},
  {lv:1,n:'ضدّان',sym:1,p:[['طويل','قصير'],['حار','بارد'],['سريع','بطيء'],['قوي','ضعيف'],['نور','ظلام'],['صعود','نزول'],['غني','فقير']]},
@@ -648,6 +651,9 @@ const REL=EN?[
  {lv:2,n:'صاحب مهنة ومكان عمله',p:[['طبيب','مستشفى'],['معلم','مدرسة'],['خباز','مخبز'],['مزارع','مزرعة'],['قاضٍ','محكمة'],['صيدلي','صيدلية']]},
  {lv:2,n:'مادة خام وما يُصنع منها',p:[['قمح','خبز'],['عنب','زبيب'],['حليب','جبن'],['قطن','قماش'],['رمل','زجاج'],['صوف','سترة']]},
  {lv:2,n:'كمية ووحدة قياسها',p:[['طول','متر'],['كتلة','كيلوجرام'],['زمن','ثانية'],['سعة','لتر'],['حرارة','درجة']]},
+ {lv:1,n:'وعاء وما يُحفظ فيه',p:[['محفظة','نقود'],['مزهرية','ورد'],['ظرف','رسالة'],['إطار','صورة'],['خزانة','ملابس']]},
+ {lv:1,n:'شيء والذي يأتي بعده',p:[['السبت','الأحد'],['محرم','صفر'],['الربيع','الصيف'],['الأول','الثاني'],['الفجر','الظهر']]},
+ {lv:2,n:'سبب ونتيجته',p:[['نار','دخان'],['مطر','سيل'],['جرثومة','مرض'],['رياضة','لياقة'],['مذاكرة','نجاح']]},
 ];
 function gAna(lv){
   const rs=REL.filter(r=>r.lv<=lv), r=pick(rs), [s,c]=sample(r.p,2);
@@ -772,17 +778,300 @@ function gRead(lv){
   return MC(`${tx('اقرأ النص ثم أجب:','Read the passage, then answer:')}<div class="passage">${p.t}</div>${q[0]}`,q[1],q[2],[q[3]],'txt');
 }
 
+/* ================= more question types (added Dec 2026) =================
+   Original questions written for this site. They practice the same skills as common Mawhiba preparation material
+   (balance scales, matchstick patterns, number wheels, fractions, charts, time, counting shapes, belts and pulleys,
+   heat conduction, circuits, science concepts, moving dots, renamed words, syllogisms, three-word analogies). */
+const SH=[tx('الكرة','the ball'),tx('الصندوق','the box'),tx('الهرم','the pyramid')];
+function shapeSVG(k,x0,y0,s=22){ const c='var(--accent)';
+  if(k===0) return `<circle cx="${x0+s/2}" cy="${y0+s/2}" r="${s/2}" fill="${c}"/>`;
+  if(k===1) return `<rect x="${x0}" y="${y0}" width="${s}" height="${s}" rx="3" fill="var(--text-2)"/>`;
+  return `<polygon points="${x0+s/2},${y0} ${x0+s},${y0+s} ${x0},${y0+s}" fill="var(--ok)"/>`; }
+function scaleSVG(items,label){ const W=34+items.length*28; let g=items.map((k,i)=>shapeSVG(k,17+i*28,6)).join('');
+  g+=`<rect x="6" y="30" width="${W-12}" height="8" rx="3" fill="var(--text-3)"/><rect x="12" y="38" width="${W-24}" height="34" rx="6" fill="var(--hover)" stroke="var(--text-3)"/><rect x="20" y="45" width="${W-40}" height="20" rx="3" fill="var(--surface)" stroke="var(--track)"/><text x="${W/2}" y="60" text-anchor="middle" font-size="14" font-weight="700">${label}</text>`;
+  return `<svg viewBox="0 0 ${W} 78" width="${W}" role="img" aria-label="${tx('ميزان','Scale')}">${g}</svg>`; }
+function gPair(lv){
+  const w=[0,1,2].map(()=>R(2,lv===1?12:25)), s=[w[0]+w[1],w[1]+w[2],w[0]+w[2]], P=[[0,1],[1,2],[0,2]], tot=w[0]+w[1]+w[2];
+  const fig=figs(P.map((p,i)=>[scaleSVG(p,s[i]+' '+KG),'']));
+  if(lv===1) return NUM(tx(`تبيّن الموازين وزن كل شيئين معاً. كم يكون وزن ${SH.join(' و')} معاً على ميزان واحد؟`,`The scales show the weight of each pair of objects. How much do ${SH[0]}, ${SH[1]} and ${SH[2]} weigh together on one scale?`)+fig,tot,[s[0]+s[1]+s[2],s[0]+s[1],Math.max(...s)+Math.min(...s)],
+   [tx('كل شيء ظهر على ميزانين بالضبط.','Each object appears on exactly two of the scales.'),tx(`مجموع القراءات = ${x(s.join(' + ')+' = '+(2*tot))}، وهو ضعف وزن الثلاثة معاً.`,`The readings add up to ${x(s.join(' + ')+' = '+(2*tot))}, which is twice the weight of all three together.`),tx(`الوزن المطلوب = ${x(2*tot+' ÷ 2 = '+tot)} كجم.`,`Required weight = ${x(2*tot+' ÷ 2 = '+tot)} kg.`)]);
+  const k=R(0,2), o=P.findIndex(p=>!p.includes(k));
+  return NUM(tx(`تبيّن الموازين وزن كل شيئين معاً. كم وزن ${SH[k]} وحده بالكيلوجرام؟`,`The scales show the weight of each pair of objects. How much does ${SH[k]} weigh on its own, in kilograms?`)+fig,w[k],[tot,s[o]-w[k]>0?s[o]-w[k]:w[k]+3,Math.round(s[o]/2)],
+   [tx(`وزن الثلاثة معاً = ${x('('+s.join(' + ')+') ÷ 2 = '+tot)}، لأن كل شيء ظهر مرتين.`,`All three together weigh ${x('('+s.join(' + ')+') ÷ 2 = '+tot)}, because each object appears twice.`),tx(`الميزان الذي ليس عليه ${SH[k]} يقرأ ${s[o]}.`,`The scale without ${SH[k]} reads ${s[o]}.`),tx(`إذن وزن ${SH[k]} = ${x(tot+' − '+s[o]+' = '+w[k])} كجم.`,`So ${SH[k]} weighs ${x(tot+' − '+s[o]+' = '+w[k])} kg.`)]);
+}
+function balSVG(a,p,b,q){ const sq=(n,x0)=>[...Array(n)].map((_,i)=>`<rect x="${x0+(i%3)*15}" y="${40-Math.floor(i/3)*15}" width="13" height="13" fill="var(--accent)"/>`).join('');
+  const tag=(v,x0)=>`<rect x="${x0}" y="31" width="30" height="22" rx="4" fill="var(--text-2)"/><text x="${x0+15}" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="var(--surface)">${v}</text>`;
+  return `<svg viewBox="0 0 300 100" width="300" role="img" aria-label="${tx('ميزان متوازن','A balanced scale')}"><line x1="40" y1="56" x2="260" y2="56" stroke="var(--text-2)" stroke-width="4"/><polygon points="150,58 136,92 164,92" fill="var(--text-3)"/>${sq(a,30)}${tag(p,82)}${sq(b,170)}${tag(q,222)}</svg>`; }
+function gBalSq(lv){
+  let a,b,v,p,q; do{ b=R(1,lv===1?2:3); a=b+R(1,lv===1?1:3); v=R(2,lv===1?9:15); p=R(1,12); q=(a-b)*v+p; }while(a>6||q>99);
+  const SQ=a-b===1?'':String(a-b);
+  return NUM(tx(`الميزان متوازن، والمربعات كلها متساوية في الوزن. كم وزن المربع الواحد؟`,`The scale is balanced, and all the squares weigh the same. How much does one square weigh?`)+figs([[balSVG(a,p,b,q),'']]),v,[q-p,Math.round(q/a),v+1,(q+p)/(a+b)|0],
+   [tx(`نحذف من الكفتين ${b===1?'مربعاً واحداً':b===2?'مربعين':b+' مربعات'} فيبقى الميزان متوازناً: ${x(SQ+'□ + '+p+' = '+q)}`,`Take ${b} ${b===1?'square':'squares'} off both pans and the scale stays balanced: ${x(SQ+'□ + '+p+' = '+q)}`),...(a-b===1?[tx(`المربع الواحد = ${x(q+' − '+p+' = '+v)}`,`One square = ${x(q+' − '+p+' = '+v)}`)]:[`${x(SQ+'□ = '+q+' − '+p+' = '+(q-p))}`,tx(`المربع الواحد = ${x((q-p)+' ÷ '+(a-b)+' = '+v)}`,`One square = ${x((q-p)+' ÷ '+(a-b)+' = '+v)}`)])]);
+}
+function sticksSVG(kind,k){ const s=24, E=new Map(), add=(x1,y1,x2,y2)=>{ const key=[x1,y1,x2,y2].map(v=>v.toFixed(1)); const k2=[x2,y2,x1,y1].map(v=>v.toFixed(1)); if(!E.has(key.join())&&!E.has(k2.join())) E.set(key.join(),[x1,y1,x2,y2]); };
+  if(kind==='tri'){ const h=21; for(let i=0;i<k;i++){ const j=i>>1; if(i%2===0){ add(j*s,h,j*s+s,h); add(j*s,h,j*s+s/2,0); add(j*s+s,h,j*s+s/2,0); } else { add(j*s+s/2,0,j*s+s*1.5,0); add(j*s+s/2,0,j*s+s,h); add(j*s+s*1.5,0,j*s+s,h); } } }
+  else if(kind==='sq'){ for(let i=0;i<k;i++){ add(i*s,0,i*s+s,0); add(i*s,s,i*s+s,s); add(i*s,0,i*s,s); add(i*s+s,0,i*s+s,s); } }
+  else { const r=14, w=r*Math.sqrt(3); for(let i=0;i<k;i++){ const cx=w/2+i*w, cy=r; const P=[...Array(6)].map((_,t)=>[cx+r*Math.cos((t*60-90)*Math.PI/180),cy+r*Math.sin((t*60-90)*Math.PI/180)]); P.forEach((p,t)=>add(...p,...P[(t+1)%6])); } }
+  const L=[...E.values()], W=Math.max(...L.map(l=>Math.max(l[0],l[2])))+8, H=Math.max(...L.map(l=>Math.max(l[1],l[3])))+8;
+  return `<svg viewBox="-4 -4 ${W} ${H}" width="${W*1.6}" role="img" aria-label="${tx('أعواد','Sticks')}">${L.map(l=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>`).join('')}</svg>`; }
+function gSticks(lv){
+  const K={tri:[3,2,tx('مثلثات','triangles'),tx('مثلث','triangle')],sq:[4,3,tx('مربعات','squares'),tx('مربع','square')],hex:[6,5,tx('أشكال سداسية','hexagons'),tx('شكل سداسي','hexagon')]};
+  const kind=pick(lv===1?['tri','sq']:['tri','sq','hex']), [a,d,pl]=K[kind], f=k=>a+d*(k-1);
+  const fig=figs([1,2,3].map(k=>[sticksSVG(kind,k),tx(`${f(k)} ${f(k)<=10?'أعواد':'عوداً'}`,`${f(k)} sticks`)]));
+  if(lv===3&&Math.random()<.5){ const n=R(8,30), S=f(n);
+    return NUM(tx(`تُصنع ${pl} متلاصقة في صف واحد من أعواد الكبريت كما في الشكل. كم شكلاً يمكن صنعه بـ${S} عوداً؟`,`Touching ${pl} are made in one row from matchsticks, as shown. How many shapes can be made with ${S} sticks?`)+fig,n,[Math.round(S/a),Math.round(S/d),n+1],
+     [tx(`الشكل الأول يحتاج ${a} أعواد، وكل شكل جديد يضيف ${d} لأنه يشارك ضلعاً مع الذي قبله.`,`The first shape needs ${a} sticks, and each new shape adds ${d}, because it shares a side with the one before it.`),tx(`بعد الشكل الأول يبقى ${x(S+' − '+a+' = '+(S-a))} عوداً، وهي تكفي لعدد ${x((S-a)+' ÷ '+d+' = '+(n-1))} من الأشكال الإضافية.`,`After the first shape, ${x(S+' − '+a+' = '+(S-a))} sticks are left, enough for ${x((S-a)+' ÷ '+d+' = '+(n-1))} more shapes.`),tx(`المجموع ${x('1 + '+(n-1)+' = '+n)} شكلاً.`,`Total: ${x('1 + '+(n-1)+' = '+n)} shapes.`)]); }
+  const n=lv===1?R(5,15):R(10,40);
+  return NUM(tx(`تُصنع ${pl} متلاصقة في صف واحد من أعواد الكبريت كما في الشكل. كم عوداً نحتاج لصنع صف فيه ${n} من هذه الأشكال؟`,`Touching ${pl} are made in one row from matchsticks, as shown. How many sticks are needed to make ${n} ${pl} in one row?`)+fig,f(n),[a*n,d*n,f(n)+d],
+   [tx(`الشكل الأول ${a} أعواد، وكل شكل يُضاف يحتاج ${d} أعواد فقط لأنه يشارك ضلعاً مع الذي قبله.`,`The first shape takes ${a} sticks, and each added shape needs only ${d}, because it shares a side with the one before it.`),tx(`عدد الأعواد = ${x(a+' + '+d+' × ('+n+' − 1) = '+f(n))}`,`Number of sticks = ${x(a+' + '+d+' × ('+n+' − 1) = '+f(n))}`),tx(`انتبه: ${x(a+' × '+n+' = '+a*n)} خطأ شائع، لأنه يعدّ الأضلاع المشتركة مرتين.`,`Careful: ${x(a+' × '+n+' = '+a*n)} is a common mistake, because it counts the shared sides twice.`)]);
+}
+function wheelSVG(t,l,r){ return `<svg viewBox="0 0 96 96" width="92" role="img" aria-label="${tx('دائرة أعداد','Number circle')}"><circle cx="48" cy="48" r="44" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/><line x1="4" y1="48" x2="92" y2="48" stroke="var(--accent)" stroke-width="2"/><line x1="48" y1="48" x2="48" y2="92" stroke="var(--accent)" stroke-width="2"/><text x="48" y="34" text-anchor="middle" font-size="17" font-weight="700">${t}</text><text x="27" y="74" text-anchor="middle" font-size="16" font-weight="600">${l}</text><text x="69" y="74" text-anchor="middle" font-size="16" font-weight="600">${r}</text></svg>`; }
+function gWheel(lv){
+  const RU=[
+   {lv:1,f:(l,r)=>l+r,t:tx('العدد العلوي = مجموع العددين السفليين','top number = the sum of the two bottom numbers'),e:(l,r)=>`${l} + ${r}`},
+   {lv:1,f:(l,r)=>l*r,t:tx('العدد العلوي = حاصل ضرب العددين السفليين','top number = the product of the two bottom numbers'),e:(l,r)=>`${l} × ${r}`},
+   {lv:2,f:(l,r)=>(l+r)*2,t:tx('العدد العلوي = ضعف مجموع العددين السفليين','top number = double the sum of the two bottom numbers'),e:(l,r)=>`(${l} + ${r}) × 2`},
+   {lv:2,f:(l,r)=>l*r-l-r,t:tx('العدد العلوي = حاصل ضربهما ناقص مجموعهما','top number = their product minus their sum'),e:(l,r)=>`${l} × ${r} − (${l} + ${r})`},
+   {lv:3,f:(l,r)=>l*l+r,t:tx('العدد العلوي = مربع العدد الأيسر + العدد الأيمن','top number = the square of the left number + the right number'),e:(l,r)=>`${l}² + ${r}`},
+   {lv:3,f:(l,r)=>(l*r)%2?null:l*r/2,t:tx('العدد العلوي = نصف حاصل ضرب العددين السفليين','top number = half the product of the two bottom numbers'),e:(l,r)=>`${l} × ${r} ÷ 2`},
+  ];
+  const ru=pick(RU.filter(z=>z.lv<=lv&&(lv===1||z.lv>=lv-1)));
+  const mk=()=>{ let l,r,t; do{ l=R(2,lv===1?9:12); r=R(2,lv===1?9:12); t=ru.f(l,r); }while(t==null||t<1||t>150||l===r); return [t,l,r]; };
+  let C; do{ C=[mk(),mk(),mk()]; }while(new Set(C.map(c=>[c[1],c[2]].sort((u,v)=>u-v).join())).size<3);
+  const [t3,l3,r3]=C[2];
+  const solve=(cands)=>cands.filter(v=>ru.f(l3,v)===t3);
+  const askR=lv>1&&Math.random()<.5&&solve([...Array(160).keys()].slice(1)).length===1;
+  const ans=askR?r3:t3, Q=tx('؟','?');
+  const fig=figs(C.map((c,i)=>[i<2?wheelSVG(...c):askR?wheelSVG(t3,l3,`<tspan fill="var(--accent)">${Q}</tspan>`):wheelSVG(`<tspan fill="var(--accent)">${Q}</tspan>`,l3,r3),'']));
+  const others=RU.filter(z=>z!==ru).map(z=>askR?null:z.f(l3,r3)).filter(v=>v!=null&&v>0);
+  return NUM(tx(`كل دائرة تتبع القاعدة نفسها. ما العدد المناسب مكان علامة الاستفهام؟`,`Every circle follows the same rule. What number should replace the question mark?`)+fig,ans,askR?[t3-l3,Math.round(t3/l3),r3+1]:others,
+   [tx('نجرّب قاعدة على الدائرتين الأولى والثانية حتى تصلح للاثنتين.','Try a rule on the first two circles until one works for both.'),`${x(ru.e(C[0][1],C[0][2])+' = '+C[0][0])} ✓، ${x(ru.e(C[1][1],C[1][2])+' = '+C[1][0])} ✓`.replace('، ',SEP),tx(`القاعدة: ${ru.t}.`,`The rule: ${ru.t}.`),askR?tx(`في الدائرة الثالثة نبحث عن العدد الذي يجعل ${x(ru.e(l3,'?').replace('?','□')+' = '+t3)}: إنه ${r3}.`,`In the third circle, look for the number that makes ${x(ru.e(l3,'?').replace('?','□')+' = '+t3)}: it is ${r3}.`):tx(`في الدائرة الثالثة: ${x(ru.e(l3,r3)+' = '+t3)}`,`In the third circle: ${x(ru.e(l3,r3)+' = '+t3)}`)]);
+}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function pieSVG(n,k){ const r=42,c=46; let g='';
+  for(let i=0;i<n;i++){ const a1=(i/n)*2*Math.PI-Math.PI/2, a2=((i+1)/n)*2*Math.PI-Math.PI/2;
+    g+=`<path d="M${c},${c} L${(c+r*Math.cos(a1)).toFixed(1)},${(c+r*Math.sin(a1)).toFixed(1)} A${r},${r} 0 0 1 ${(c+r*Math.cos(a2)).toFixed(1)},${(c+r*Math.sin(a2)).toFixed(1)} Z" fill="${i<k?'var(--accent)':'var(--surface)'}" stroke="var(--accent)" stroke-width="2"/>`; }
+  return `<svg viewBox="0 0 92 92" width="110" role="img" aria-label="${tx('دائرة مقسّمة','A divided circle')}">${g}</svg>`; }
+function rectFracSVG(rw,cl,k){ const s=22; let g=''; const cells=shuffle([...Array(rw*cl).keys()]).slice(0,k);
+  for(let i=0;i<rw;i++) for(let j=0;j<cl;j++) g+=`<rect x="${2+j*s}" y="${2+i*s}" width="${s}" height="${s}" fill="${cells.includes(i*cl+j)?'var(--accent)':'var(--surface)'}" stroke="var(--accent)" stroke-width="1.5"/>`;
+  return `<svg viewBox="0 0 ${cl*s+4} ${rw*s+4}" width="${cl*s+4}" role="img" aria-label="${tx('مستطيل مقسّم','A divided rectangle')}">${g}</svg>`; }
+function gFrac(lv){
+  let n,k,svg;
+  if(lv===1||Math.random()<.5){ n=pick(lv===1?[4,6,8]:[6,8,10,12]); k=R(1,n-1); svg=pieSVG(n,k); }
+  else { const rw=R(2,3), cl=pick([3,4]); n=rw*cl; k=R(2,n-2); svg=rectFracSVG(rw,cl,k); }
+  const g=gcd(k,n), simp=lv>1&&g>1, fs=(a,b)=>x(b===1?`${a}`:`${a}/${b}`), val=(a,b)=>a/b;
+  const ansF=simp?[k/g,n/g]:[k,n];
+  const cand=[[n-k,n],[k,n-k],[n,k],[k+1,n],[Math.max(1,k-1),n],[k,n+1]].filter(([a,b])=>b>0&&Math.abs(val(a,b)-k/n)>1e-9);
+  const seen=new Set([k/n]); const wr=[]; for(const [a,b] of cand){ const v=val(a,b); if(!seen.has(v)){ seen.add(v); const gg=simp?gcd(a,b):1; wr.push(fs(a/gg,b/gg)); } if(wr.length>=3) break; }
+  return MC(tx(`ما الكسر الذي يمثّل الجزء الملوّن من الشكل${simp?' في أبسط صورة':''}؟`,`What fraction of the shape is shaded${simp?', in simplest form':''}?`)+figs([[svg,'']]),fs(...ansF),wr,
+   [tx(`الشكل مقسّم إلى ${n} أجزاء متساوية، منها ${k} ملوّنة.`,`The shape is divided into ${n} equal parts, and ${k} of them are shaded.`),tx(`الكسر = ${fs(k,n)}`,`Fraction = ${fs(k,n)}`),...(simp?[tx(`نقسم البسط والمقام على ${g}: ${fs(k,n)} = ${fs(k/g,n/g)}`,`Divide the top and bottom by ${g}: ${fs(k,n)} = ${fs(k/g,n/g)}`)]:[]),tx('المقام هو عدد الأجزاء كلها، وليس عدد الأجزاء غير الملوّنة.','The bottom number is the number of all the parts, not the number of unshaded parts.')]);
+}
+const PEOPLE=tx(['سارة','خالد','نورة','فهد','ريم','سلمان'],['Sara','Khalid','Noura','Fahad','Reem','Salman']);
+function barSVG(names,vals){ const W=60*names.length+40, H=150, mx=12, y=v=>120-v*9; let g='';
+  for(let v=0;v<=mx;v+=2) g+=`<line x1="30" y1="${y(v)}" x2="${W-6}" y2="${y(v)}" stroke="var(--track)" stroke-width="1"/><text x="22" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--text-3)">${v}</text>`;
+  names.forEach((nm,i)=>{ const x0=42+i*60; g+=`<rect x="${x0}" y="${y(vals[i])}" width="36" height="${vals[i]*9}" rx="3" fill="var(--accent)"/><text x="${x0+18}" y="138" text-anchor="middle" font-size="12">${nm}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${tx('رسم بالأعمدة','Bar chart')}">${g}</svg>`; }
+function gAvg(lv){
+  let m,v,j; do{ m=R(4,8); j=R(0,3); const d1=R(1,4)*pick([1,-1]), d2=R(1,4)*pick([1,-1]); const ds=[d1,d2,-(d1+d2)]; v=[]; let t=0; for(let i=0;i<4;i++) v.push(i===j?m:m+ds[t++]); }while(v.some(z=>z<1||z>12)||new Set(v).size<4);
+  const names=sample(PEOPLE,4), fig=figs([[barSVG(names,v),'']]), sum=v.reduce((a,b)=>a+b,0);
+  const st=[tx(`المجموع = ${x(v.join(' + ')+' = '+sum)}`,`Total = ${x(v.join(' + ')+' = '+sum)}`),tx(`المتوسط = المجموع ÷ العدد = ${x(sum+' ÷ 4 = '+m)}`,`Average = total ÷ how many = ${x(sum+' ÷ 4 = '+m)}`)];
+  if(lv===2||Math.random()<.5) return MC(tx(`يبيّن الرسم عدد الكتب التي قرأها أربعة أشخاص في شهر. من قرأ عدداً يساوي متوسط ما قرأه الأربعة؟`,`The chart shows how many books four people read in a month. Who read a number equal to the average for all four?`)+fig,names[j],names.filter((_,i)=>i!==j),[...st,tx(`${names[j]} قرأ ${m} كتب، وهو المتوسط.`,`${names[j]} read ${m} books, which is the average.`)]);
+  const k=R(1,12), nm=(sum+k)/5;
+  if(Number.isInteger(nm)) return NUM(tx(`يبيّن الرسم عدد الكتب التي قرأها أربعة أشخاص في شهر. إذا قرأ شخص خامس ${k} كتب، فكم يصبح متوسط الخمسة؟`,`The chart shows how many books four people read in a month. If a fifth person read ${k} books, what is the new average for all five?`)+fig,nm,[m,Math.round((m+k)/2),(sum+k)/4|0],[tx(`مجموع الأربعة = ${x(v.join(' + ')+' = '+sum)}`,`The four read ${x(v.join(' + ')+' = '+sum)} books in total`),tx(`المجموع الجديد = ${x(sum+' + '+k+' = '+(sum+k))}`,`New total = ${x(sum+' + '+k+' = '+(sum+k))}`),tx(`المتوسط الجديد = ${x((sum+k)+' ÷ 5 = '+nm)}`,`New average = ${x((sum+k)+' ÷ 5 = '+nm)}`)]);
+  return NUM(tx(`يبيّن الرسم عدد الكتب التي قرأها أربعة أشخاص في شهر. ما متوسط عدد الكتب لكل شخص؟`,`The chart shows how many books four people read in a month. What is the average number of books per person?`)+fig,m,[sum,Math.max(...v),m+1],st);
+}
+function gTime(lv){
+  let step,k,h0,m0; do{ step=pick([10,15,20,30]); k=R(3,8); h0=R(6,9); m0=pick([0,15,30,45]); }while(h0*60+m0+k*step>=12*60);
+  const d=lv===2?1:R(1,3), up=lv===2||Math.random()<.6;
+  const T0=up?R(10,25):R(60,90), T=up?T0+d*k:T0-d*k;
+  const fmt=mins=>{ const h=Math.floor(mins/60), mm=mins%60; return `${h}:${String(mm).padStart(2,'0')}`; };
+  const start=h0*60+m0, ans=start+k*step, ft=v=>x(fmt(v));
+  const subj=up?tx(`كانت درجة الحرارة ${T0}° الساعة ${fmt(start)} صباحاً، وترتفع ${d}° كل ${step} دقيقة.`,`At ${fmt(start)} a.m. the temperature was ${T0}°, and it rises ${d}° every ${step} minutes.`)
+    :tx(`كانت درجة حرارة كوب شاي ${T0}° الساعة ${fmt(start)} صباحاً، وتنخفض ${d}° كل ${step} دقيقة.`,`At ${fmt(start)} a.m. a cup of tea was ${T0}°, and it cools by ${d}° every ${step} minutes.`);
+  return MC(`${subj} ${tx(`في أي ساعة تصبح ${T}°؟`,`At what time will it be ${T}°?`)}`,ft(ans),[ft(ans+step),ft(ans-step),ft(ans+2*step)],
+   [tx(`مقدار التغير = ${x(Math.abs(T-T0)+'° ÷ '+d+'° = '+k)} مرات.`,`The change is ${x(Math.abs(T-T0)+'° ÷ '+d+'° = '+k)} steps.`),tx(`الزمن = ${x(k+' × '+step+' = '+k*step)} دقيقة.`,`Time = ${x(k+' × '+step+' = '+k*step)} minutes.`),tx(`نضيف ${k*step} دقيقة إلى ${fmt(start)}: الساعة ${fmt(ans)}.`,`Add ${k*step} minutes to ${fmt(start)}: the time is ${fmt(ans)}.`)]);
+}
+function countSVG(kind,n){ const s=30; let g='';
+  if(kind==='strip'){ for(let i=0;i<n;i++) g+=`<rect x="${2+i*s}" y="2" width="${s}" height="${s}" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>`; return `<svg viewBox="0 0 ${n*s+4} ${s+4}" width="${n*s+4}" role="img" aria-label="${tx('شريط مربعات','A strip of squares')}">${g}</svg>`; }
+  if(kind==='grid'){ for(let i=0;i<n;i++) for(let j=0;j<n;j++) g+=`<rect x="${2+j*s}" y="${2+i*s}" width="${s}" height="${s}" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>`; return `<svg viewBox="0 0 ${n*s+4} ${n*s+4}" width="${n*s+4}" role="img" aria-label="${tx('شبكة مربعات','A grid of squares')}">${g}</svg>`; }
+  const W=150,H=110,A=[75,6]; g+=`<polygon points="75,6 4,104 146,104" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>`;
+  for(let i=1;i<n;i++){ const bx=4+i*142/n; g+=`<line x1="75" y1="6" x2="${bx.toFixed(1)}" y2="104" stroke="var(--accent)" stroke-width="2"/>`; }
+  if(kind==='fan2') g+=`<line x1="${(75-71*.55).toFixed(1)}" y1="${(6+98*.55).toFixed(1)}" x2="${(75+71*.55).toFixed(1)}" y2="${(6+98*.55).toFixed(1)}" stroke="var(--accent)" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${tx('مثلث مقسّم','A divided triangle')}">${g}</svg>`; }
+function gCount(lv){
+  const opts=lv===1?[['strip',R(3,4)],['grid',2],['fan',R(2,3)]]:lv===2?[['strip',R(4,5)],['grid',3],['fan',R(3,4)]]:[['strip',R(5,6)],['grid',R(3,4)],['fan2',R(3,4)]];
+  const [kind,n]=pick(opts); const tri=n*(n+1)/2;
+  if(kind==='strip') return NUM(tx(`كم مستطيلاً (بما فيها المربعات) يوجد في الشكل؟`,`How many rectangles (squares included) are there in the figure?`)+figs([[countSVG(kind,n),'']]),tri,[n,2*n-1,tri+1],
+   [tx(`نعدّ حسب الطول: ${[...Array(n)].map((_,i)=>`${n-i} من طول ${i+1}`).join('، ')}.`,`Count by length: ${[...Array(n)].map((_,i)=>`${n-i} of length ${i+1}`).join(', ')}.`),tx(`المجموع = ${x([...Array(n)].map((_,i)=>n-i).join(' + ')+' = '+tri)}`,`Total = ${x([...Array(n)].map((_,i)=>n-i).join(' + ')+' = '+tri)}`)]);
+  if(kind==='grid'){ const t=[...Array(n)].reduce((a,_,i)=>a+(i+1)**2,0);
+    return NUM(tx(`كم مربعاً يوجد في الشكل (بكل الأحجام)؟`,`How many squares of all sizes are there in the figure?`)+figs([[countSVG(kind,n),'']]),t,[n*n,n*n+1,t+n],
+     [tx(`نعدّ حسب الحجم: ${[...Array(n)].map((_,i)=>`${(n-i)**2} من حجم ${i+1}×${i+1}`).join('، ')}.`,`Count by size: ${[...Array(n)].map((_,i)=>`${(n-i)**2} of size ${i+1}×${i+1}`).join(', ')}.`),tx(`المجموع = ${x([...Array(n)].map((_,i)=>(n-i)**2).join(' + ')+' = '+t)}`,`Total = ${x([...Array(n)].map((_,i)=>(n-i)**2).join(' + ')+' = '+t)}`)]); }
+  const t=kind==='fan2'?2*tri:tri;
+  return NUM(tx(`كم مثلثاً يوجد في الشكل؟`,`How many triangles are there in the figure?`)+figs([[countSVG(kind,n),'']]),t,[n,kind==='fan2'?tri:n+1,t+1],
+   [tx(`كل مثلث يتكوّن من الرأس العلوي وقطعة من القاعدة، والقاعدة مقسومة إلى ${n} أجزاء.`,`Every triangle is made of the top corner and a piece of the base, and the base is divided into ${n} parts.`),tx(`عدد القطع الممكنة من القاعدة = ${x([...Array(n)].map((_,i)=>n-i).join(' + ')+' = '+tri)}`,`Number of possible pieces of the base = ${x([...Array(n)].map((_,i)=>n-i).join(' + ')+' = '+tri)}`),...(kind==='fan2'?[tx(`الخط الأفقي يكوّن قاعدة ثانية بالتقسيم نفسه، فيتضاعف العدد: ${x(tri+' × 2 = '+t)}`,`The horizontal line makes a second base with the same divisions, so the number doubles: ${x(tri+' × 2 = '+t)}`)]:[])]);
+}
+/* ---- science & mechanical ---- */
+function beltsSVG(types,first){ const r=17,dx=72,y=40,n=types.length+1,W=40+dx*(n-1); let g='';
+  types.forEach((t,i)=>{ const x1=20+i*dx, x2=x1+dx; g+=t?`<line x1="${x1}" y1="${y-r}" x2="${x2}" y2="${y+r}" stroke="var(--text-2)" stroke-width="2"/><line x1="${x1}" y1="${y+r}" x2="${x2}" y2="${y-r}" stroke="var(--text-2)" stroke-width="2"/>`:`<line x1="${x1}" y1="${y-r}" x2="${x2}" y2="${y-r}" stroke="var(--text-2)" stroke-width="2"/><line x1="${x1}" y1="${y+r}" x2="${x2}" y2="${y+r}" stroke="var(--text-2)" stroke-width="2"/>`; });
+  for(let i=0;i<n;i++){ const cx=20+i*dx; g+=`<circle cx="${cx}" cy="${y}" r="${r}" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="3"/><text x="${cx}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700">${i+1}</text>`; }
+  g+=`<text x="20" y="14" text-anchor="middle" font-size="18" fill="var(--accent)">${first?'↻':'↺'}</text>`;
+  return `<svg viewBox="0 0 ${W} 66" width="${Math.min(W*1.15,360)}" role="img" aria-label="${tx('بكرات وسيور','Pulleys and belts')}">${g}</svg>`; }
+function gBelts(lv){
+  const n=lv===1?3:lv===2?R(4,5):R(5,6), types=[...Array(n-1)].map(()=>R(0,1)); if(lv===1&&types.every(t=>!t)) types[R(0,n-2)]=1;
+  const cw0=lv<3||Math.random()<.5; const dirs=[cw0]; types.forEach(t=>dirs.push(t?!dirs[dirs.length-1]:dirs[dirs.length-1]));
+  const D=b=>b?tx('مع اتجاه عقارب الساعة','clockwise'):tx('عكس اتجاه عقارب الساعة','counterclockwise');
+  const f=figs([[beltsSVG(types,cw0),'']]);
+  const rules=[tx('السير المستقيم (غير المتقاطع) يجعل البكرتين تدوران في الاتجاه نفسه.','A straight (uncrossed) belt makes both pulleys turn the same way.'),tx('السير المتقاطع على شكل ×  يعكس اتجاه الدوران.','A crossed belt (shaped like an ×) reverses the direction.')];
+  const chain=dirs.map((d,i)=>`${i+1}: ${d?tx('مع','cw'):tx('عكس','ccw')}`).join(SEP);
+  if(lv<3){ const last=dirs[n-1]; return MC(tx(`تدور البكرة 1 ${D(cw0)}. في أي اتجاه تدور البكرة ${n}؟`,`Pulley 1 turns ${D(cw0)}. Which way does pulley ${n} turn?`)+f,cap(D(last)),[cap(D(!last)),tx('لا تدور','It does not turn'),tx('تدور مرة مع ومرة عكس','It keeps changing direction')],[...rules,tx(`نتتبّع البكرات: ${chain}.`,`Follow the pulleys (cw = clockwise, ccw = counterclockwise): ${chain}.`)]); }
+  const c=dirs.filter(Boolean).length;
+  return NUM(tx(`تدور البكرة 1 ${D(cw0)}. كم بكرة تدور مع اتجاه عقارب الساعة؟`,`Pulley 1 turns ${D(cw0)}. How many pulleys turn clockwise?`)+f,c,[n-c,c+1,Math.max(0,c-1)],[...rules,tx(`نتتبّع البكرات: ${chain}.`,`Follow the pulleys (cw = clockwise, ccw = counterclockwise): ${chain}.`),tx(`عدد البكرات التي تدور مع عقارب الساعة: ${c}.`,`Pulleys turning clockwise: ${c}.`)]);
+}
+function rodSVG(fx,pins){ let g=`<rect x="10" y="20" width="300" height="12" rx="4" fill="var(--text-3)"/>`;
+  pins.forEach(([px,lab])=>{ g+=`<line x1="${px}" y1="32" x2="${px}" y2="44" stroke="var(--text-2)" stroke-width="2"/><circle cx="${px}" cy="52" r="9" fill="var(--surface)" stroke="var(--text-2)" stroke-width="2"/><text x="${px}" y="57" text-anchor="middle" font-size="12" font-weight="700">${lab}</text>`; });
+  g+=`<path d="M${fx},62 C${fx-14},78 ${fx-6},92 ${fx},98 C${fx+6},92 ${fx+14},78 ${fx},62 Z" fill="#e8743b"/><path d="M${fx},76 C${fx-6},86 ${fx-2},94 ${fx},96 C${fx+2},94 ${fx+6},86 ${fx},76 Z" fill="#f6c343"/>`;
+  return `<svg viewBox="0 0 320 104" width="320" role="img" aria-label="${tx('قضيب معدني ولهب','A metal rod and a flame')}">${g}</svg>`; }
+function gRod(lv){
+  let fx,pos; do{ fx=pick(lv===1?[24,296]:[24,296,R(100,220)]); pos=sample([40,75,110,145,180,215,250,285].filter(p=>Math.abs(p-fx)>12),4); }while(new Set(pos.map(p=>Math.abs(p-fx))).size<4);
+  const labs=[1,2,3,4], pins=pos.map((p,i)=>[p,labs[i]]), byD=pins.slice().sort((a,b)=>Math.abs(a[0]-fx)-Math.abs(b[0]-fx));
+  const last=lv>1&&Math.random()<.4, ans=last?byD[3][1]:byD[0][1];
+  const f=figs([[rodSVG(fx,pins),'']]);
+  return MC(tx(`ثُبّتت دبابيس معدنية بالشمع تحت قضيب من الحديد، ثم سُخّن القضيب من مكان اللهب. أي دبوس ${last?'يسقط آخراً':'يسقط أولاً'}؟`,`Metal pins are stuck under an iron rod with wax, and the rod is heated where the flame is. Which pin falls ${last?'last':'first'}?`)+f,tx(`الدبوس ${ans}`,`Pin ${ans}`),labs.filter(l=>l!==ans).map(l=>tx(`الدبوس ${l}`,`Pin ${l}`)),
+   [tx('تنتقل الحرارة في الحديد بالتوصيل من المكان الساخن إلى ما بعده تدريجياً.','Heat moves through the iron by conduction, step by step from the hot spot outward.'),tx('يذوب الشمع أولاً عند الدبوس الأقرب إلى اللهب، وآخراً عند الأبعد.','The wax melts first at the pin closest to the flame, and last at the pin farthest from it.'),tx(`الترتيب من الأقرب إلى الأبعد: ${byD.map(p=>p[1]).join('، ')}.`,`From closest to farthest: ${byD.map(p=>p[1]).join(', ')}.`)]);
+}
+function circuitSVG(b,main){ const y0=24,dy=34,H=y0+dy*(b-1)+20; let g=`<line x1="30" y1="${y0}" x2="30" y2="${y0+dy*(b-1)}" stroke="var(--text-2)" stroke-width="2"/><line x1="300" y1="${y0}" x2="300" y2="${y0+dy*(b-1)}" stroke="var(--text-2)" stroke-width="2"/>`;
+  const bat=`<rect x="22" y="${H-6}" width="16" height="10" fill="var(--surface)"/><line x1="20" y1="${H-4}" x2="40" y2="${H-4}" stroke="var(--text)" stroke-width="3"/><line x1="25" y1="${H+2}" x2="35" y2="${H+2}" stroke="var(--text)" stroke-width="3"/>`;
+  for(let i=0;i<b;i++){ const y=y0+dy*i; g+=`<line x1="30" y1="${y}" x2="230" y2="${y}" stroke="var(--text-2)" stroke-width="2"/><line x1="262" y1="${y}" x2="300" y2="${y}" stroke="var(--text-2)" stroke-width="2"/><line x1="230" y1="${y}" x2="258" y2="${y-12}" stroke="var(--text-2)" stroke-width="2.5"/><circle cx="230" cy="${y}" r="3" fill="var(--text-2)"/><circle cx="262" cy="${y}" r="3" fill="var(--text-2)"/><circle cx="130" cy="${y}" r="10" fill="#f6e7a6" stroke="var(--text-2)" stroke-width="2"/><text x="130" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700">${i+1}</text>`; }
+  g+=`<line x1="30" y1="${y0+dy*(b-1)}" x2="30" y2="${H-4}" stroke="var(--text-2)" stroke-width="2"/><line x1="30" y1="${H+2}" x2="30" y2="${H+12}" stroke="var(--text-2)" stroke-width="2"/><line x1="30" y1="${H+12}" x2="300" y2="${H+12}" stroke="var(--text-2)" stroke-width="2"/><line x1="300" y1="${y0+dy*(b-1)}" x2="300" y2="${H+12}" stroke="var(--text-2)" stroke-width="2"/>`+bat;
+  if(main) g+=`<rect x="160" y="${H+6}" width="36" height="12" fill="var(--surface)"/><line x1="160" y1="${H+12}" x2="188" y2="${H}" stroke="var(--text-2)" stroke-width="2.5"/><circle cx="160" cy="${H+12}" r="3" fill="var(--text-2)"/><circle cx="196" cy="${H+12}" r="3" fill="var(--text-2)"/><text x="178" y="${H+28}" text-anchor="middle" font-size="11">${tx('مفتاح رئيسي','main switch')}</text>`;
+  return `<svg viewBox="0 0 320 ${H+(main?34:20)}" width="320" role="img" aria-label="${tx('دائرة كهربائية','Electric circuit')}">${g}</svg>`; }
+function gCircuit(lv){
+  const b=R(3,4), main=lv===3, k=R(1,b-1);
+  const f=figs([[circuitSVG(b,main),'']]);
+  return NUM(tx(`في الدائرة الكهربائية مصابيح على فروع منفصلة، ولكل فرع مفتاح، والمفاتيح كلها مفتوحة.${main?' وفيها أيضاً مفتاح رئيسي قرب البطارية.':''} ما أقل عدد من المفاتيح يجب إغلاقه ليضيء ${k===1?'مصباح واحد على الأقل':k+' مصابيح على الأقل'}؟`,`In this circuit, the lamps are on separate branches, each branch has its own switch, and all the switches are open.${main?' There is also a main switch next to the battery.':''} What is the smallest number of switches that must be closed so that at least ${k} ${k===1?'lamp lights':'lamps light'}?`)+f,k+(main?1:0),[b+(main?1:0),k+(main?0:1),main?k:b],
+   [tx('الفروع موصولة على التوازي: كل فرع يعمل وحده عندما يُغلق مفتاحه.','The branches are connected in parallel: each branch works on its own when its switch is closed.'),tx(`لإضاءة ${k===1?'مصباح واحد':k+' مصابيح'} نغلق ${k===1?'مفتاح فرع واحد':k+' من مفاتيح الفروع'}.`,`To light ${k} ${k===1?'lamp':'lamps'}, close ${k===1?'one branch switch':k+' of the branch switches'}.`),...(main?[tx('ولا يمر التيار في أي فرع ما لم يُغلق المفتاح الرئيسي أيضاً، فنضيف واحداً.','No current flows in any branch unless the main switch is closed too, so add one more.')]:[]),tx(`الإجابة: ${k+(main?1:0)}.`,`Answer: ${k+(main?1:0)}.`)]);
+}
+/* science concepts: [level, [question, correct, [wrong], why] in Arabic, the same in English] */
+const SCIQ=[
+ [1,['وُضعت قطعة خشب في كوب ماء. ماذا يحدث لها؟','تطفو ويكون جزء منها تحت سطح الماء',['تغوص إلى قاع الكوب','تبقى معلّقة في منتصف الماء','تطفو فوق الماء دون أن تلمسه'],'كثافة الخشب أقل من كثافة الماء فيطفو، ويغوص منه جزء يزيح ماءً وزنه يساوي وزن القطعة.'],
+    ['A piece of wood is placed in a cup of water. What happens to it?','It floats, with part of it below the surface',['It sinks to the bottom of the cup','It stays hanging in the middle of the water','It floats above the water without touching it'],'Wood is less dense than water, so it floats. Part of it goes under and pushes aside water that weighs the same as the wood.']],
+ [1,['بالونان متماثلان: أحدهما مملوء بغاز الهيليوم والآخر بالهواء. ماذا يحدث عند إفلاتهما؟','يرتفع بالون الهيليوم وينزل بالون الهواء',['يرتفع البالونان معاً','ينزل البالونان معاً','يرتفع بالون الهواء وينزل بالون الهيليوم'],'الهيليوم أخف (أقل كثافة) من الهواء فيرتفع البالون المملوء به، أما بالون الهواء فوزن مطاطه يجعله ينزل.'],
+    ['Two identical balloons: one is filled with helium and the other with air. What happens when they are let go?','The helium balloon rises and the air balloon comes down',['Both balloons rise','Both balloons come down','The air balloon rises and the helium balloon comes down'],'Helium is lighter (less dense) than air, so its balloon rises. The air balloon comes down because of the weight of its rubber.']],
+ [1,['عندما يقع القمر بين الشمس والأرض على خط واحد فيحجب ضوء الشمس عن جزء من الأرض، نسمّي ذلك:','كسوف الشمس',['خسوف القمر','المد والجزر','اكتمال القمر (البدر)'],'القمر يحجب الشمس عن الأرض فيحدث كسوف الشمس. أما خسوف القمر فيحدث عندما تقع الأرض بين الشمس والقمر.'],
+    ['When the Moon lines up between the Sun and Earth and blocks sunlight from part of Earth, we call this:','A solar eclipse',['A lunar eclipse','Tides','A full moon'],'The Moon blocks the Sun from Earth, which is a solar eclipse. A lunar eclipse happens when Earth is between the Sun and the Moon.']],
+ [2,['عندما تقع الأرض بين الشمس والقمر على خط واحد، فيقع القمر في ظل الأرض، يحدث:','خسوف القمر',['كسوف الشمس','شروق الشمس','هلال جديد'],'ظل الأرض يقع على القمر فيُحجب عنه ضوء الشمس، وهذا خسوف القمر.'],
+    ['When Earth lines up between the Sun and the Moon, so that the Moon falls into Earth’s shadow, this is:','A lunar eclipse',['A solar eclipse','A sunrise','A new crescent moon'],'Earth’s shadow falls on the Moon and blocks the sunlight from it. That is a lunar eclipse.']],
+ [1,['ما الترتيب الصحيح لمراحل حياة الفراشة؟','بيضة ← يرقة ← عذراء (شرنقة) ← فراشة',['يرقة ← بيضة ← فراشة ← عذراء','بيضة ← عذراء ← يرقة ← فراشة','فراشة ← يرقة ← بيضة ← عذراء'],'تفقس البيضة عن يرقة تأكل وتكبر، ثم تتحول إلى عذراء داخل شرنقة، وتخرج منها فراشة كاملة.'],
+    ['What is the correct order of the stages in a butterfly’s life?','Egg → caterpillar → pupa (chrysalis) → butterfly',['Caterpillar → egg → butterfly → pupa','Egg → pupa → caterpillar → butterfly','Butterfly → caterpillar → egg → pupa'],'The egg hatches into a caterpillar that eats and grows, then it becomes a pupa inside a chrysalis, and a butterfly comes out of it.']],
+ [1,['ما الترتيب الصحيح لمراحل حياة الضفدع؟','بيضة ← شرغوف (أبو ذنيبة) ← شرغوف له أرجل ← ضفدع',['شرغوف ← بيضة ← ضفدع ← شرغوف له أرجل','بيضة ← ضفدع صغير ← شرغوف ← ضفدع كبير','ضفدع ← شرغوف له أرجل ← بيضة ← شرغوف'],'يفقس البيض في الماء عن شرغوف يتنفس بالخياشيم، ثم تنمو له أرجل ويختفي ذيله ليصبح ضفدعاً.'],
+    ['What is the correct order of the stages in a frog’s life?','Egg → tadpole → tadpole with legs → frog',['Tadpole → egg → frog → tadpole with legs','Egg → small frog → tadpole → big frog','Frog → tadpole with legs → egg → tadpole'],'The eggs hatch in water into tadpoles that breathe with gills. Then they grow legs and lose their tails to become frogs.']],
+ [1,['تُركت نبتة في غرفة لها نافذة واحدة. بعد أيام، كيف يكون شكل ساقها؟','يميل نحو النافذة',['يميل بعيداً عن النافذة','يبقى مستقيماً تماماً','ينحني نحو الأرض'],'تنمو النبتة نحو الضوء لتحصل على أكبر قدر منه لصنع غذائها.'],
+    ['A plant is left in a room with only one window. A few days later, what does its stem look like?','It bends toward the window',['It bends away from the window','It stays perfectly straight','It bends down toward the floor'],'Plants grow toward light so they get as much of it as possible to make their food.']],
+ [1,['قرّبنا القطب الشمالي لمغناطيس من القطب الشمالي لمغناطيس آخر. ماذا يحدث؟','يتنافران (يبتعد أحدهما عن الآخر)',['يتجاذبان ويلتصقان','لا يحدث شيء','يفقدان مغناطيسيتهما'],'الأقطاب المتشابهة تتنافر، والأقطاب المختلفة تتجاذب.'],
+    ['The north pole of one magnet is brought close to the north pole of another magnet. What happens?','They push each other away',['They pull together and stick','Nothing happens','They lose their magnetism'],'Like poles push apart, and opposite poles pull together.']],
+ [2,['وُضع كوب نصفه ماء على لوحة سيارة تنعطف بسرعة إلى اليمين. كيف يبدو سطح الماء للركاب؟','يرتفع الماء نحو الجهة اليسرى من الكوب',['يرتفع الماء نحو الجهة اليمنى من الكوب','يبقى السطح مستوياً تماماً','ينخفض الماء في الوسط ويرتفع على الجانبين'],'يميل الماء إلى الاستمرار في حركته المستقيمة (القصور الذاتي) بينما تنعطف السيارة يميناً، فيندفع نحو الجهة الخارجية وهي اليسار.'],
+    ['A half-full glass of water sits on the dashboard of a car that is turning sharply to the right. How does the surface of the water look to the passengers?','The water rises toward the left side of the glass',['The water rises toward the right side of the glass','The surface stays completely flat','The water dips in the middle and rises on both sides'],'The water tends to keep moving straight (inertia) while the car turns right, so it is pushed toward the outside of the turn, which is the left.']],
+ [2,['في لعبة كرات نيوتن (خمس كرات معلّقة متلامسة)، سُحبت كرتان من الطرف وأُفلتتا. ماذا يحدث؟','تنطلق كرتان من الطرف الآخر',['تنطلق كرة واحدة من الطرف الآخر','تتحرك الكرات الخمس معاً','تتوقف الكرات كلها'],'تنتقل الحركة عبر الكرات الوسطى، فيخرج من الطرف الآخر عدد الكرات نفسه الذي اصطدم بها.'],
+    ['In a Newton’s cradle (five touching hanging balls), two balls at one end are pulled back and let go. What happens?','Two balls swing out at the other end',['One ball swings out at the other end','All five balls move together','All the balls stop'],'The motion passes through the middle balls, so the same number of balls that hit them swings out at the other end.']],
+ [2,['لماذا لا يسمع رواد الفضاء صوت انفجار يحدث بعيداً عنهم في الفضاء؟','لأن الصوت يحتاج إلى وسط مادي ينتقل فيه، والفضاء شبه فارغ',['لأن الصوت أسرع من الضوء','لأن خوذاتهم تمنع كل الأصوات دائماً','لأن الانفجارات في الفضاء لا تصدر صوتاً أبداً'],'ينتقل الصوت عبر اهتزاز جزيئات الهواء أو الماء أو المواد الصلبة، وفي الفضاء لا توجد جزيئات كافية لنقله.'],
+    ['Why can’t astronauts hear an explosion that happens far from them in space?','Because sound needs matter to travel through, and space is almost empty',['Because sound is faster than light','Because their helmets always block every sound','Because explosions never make any sound in space'],'Sound travels by making particles of air, water or solids vibrate, and space does not have enough particles to carry it.']],
+ [2,['وُضعت ملعقة معدنية وملعقة خشبية في قِدر حساء ساخن. أي ملعقة يسخن مقبضها أسرع؟','الملعقة المعدنية',['الملعقة الخشبية','تسخنان بالسرعة نفسها','لا تسخن أي منهما'],'المعادن موصلة جيدة للحرارة، أما الخشب فموصل رديء (عازل).'],
+    ['A metal spoon and a wooden spoon are put in a pot of hot soup. Which spoon’s handle gets hot faster?','The metal spoon',['The wooden spoon','Both at the same speed','Neither gets hot'],'Metals conduct heat well, while wood conducts it poorly (it is an insulator).']],
+ [2,['متى يكون ظل عمود الإنارة أقصر ما يمكن في يوم مشمس؟','عند الظهر',['عند الشروق','عند الغروب','في الصباح الباكر'],'عند الظهر تكون الشمس في أعلى السماء، فيسقط ضوؤها شبه عمودي ويكون الظل أقصر.'],
+    ['On a sunny day, when is the shadow of a lamppost shortest?','At noon',['At sunrise','At sunset','Early in the morning'],'At noon the Sun is highest in the sky, so its light falls almost straight down and the shadow is shortest.']],
+ [2,['يذوب السكر في الماء الساخن أسرع منه في الماء البارد. ما السبب؟','جزيئات الماء الساخن تتحرك أسرع فتفصل جزيئات السكر بسرعة أكبر',['الماء الساخن أكثف من البارد','السكر يتبخر في الماء الساخن','الماء البارد لا يذيب السكر أبداً'],'كلما ارتفعت الحرارة زادت سرعة حركة الجزيئات، فيزداد اصطدامها بالسكر ويذوب أسرع.'],
+    ['Sugar dissolves faster in hot water than in cold water. Why?','The particles of hot water move faster and pull the sugar apart more quickly',['Hot water is denser than cold water','The sugar evaporates in hot water','Cold water never dissolves sugar'],'The higher the temperature, the faster the particles move, so they hit the sugar more often and it dissolves faster.']],
+ [3,['مكعب ثلج يطفو في كوب ماء. أي وصف صحيح؟','يطفو ومعظم حجمه تحت سطح الماء',['يطفو ومعظم حجمه فوق سطح الماء','يغوص إلى القاع ثم يطفو بعد ذوبانه','يبقى معلّقاً في منتصف الكوب'],'كثافة الثلج أقل قليلاً من كثافة الماء، لذلك يطفو لكن نحو تسعة أعشاره تكون تحت السطح.'],
+    ['An ice cube floats in a glass of water. Which description is correct?','It floats with most of it below the surface',['It floats with most of it above the surface','It sinks to the bottom, then floats after melting','It stays hanging in the middle of the glass'],'Ice is only slightly less dense than water, so it floats, but about nine tenths of it is below the surface.']],
+ [3,['أيهما أثقل: كيلوجرام من الريش أم كيلوجرام من الحديد؟','وزنهما متساوٍ',['الحديد أثقل','الريش أثقل','لا يمكن المقارنة بينهما'],'كلاهما كيلوجرام واحد، والفرق في الحجم فقط: الريش يشغل حجماً أكبر لأن كثافته أقل.'],
+    ['Which is heavier: a kilogram of feathers or a kilogram of iron?','They weigh the same',['The iron is heavier','The feathers are heavier','They cannot be compared'],'Both are one kilogram. Only their size differs: the feathers take up more space because they are less dense.']],
+ [3,['أُسقطت كرتان لهما الحجم نفسه، إحداهما من الحديد والأخرى من الخشب، من الارتفاع نفسه في الوقت نفسه (بإهمال مقاومة الهواء). أيهما تصل الأرض أولاً؟','تصلان في الوقت نفسه',['كرة الحديد','كرة الخشب','الأخف تصل أولاً دائماً'],'دون مقاومة الهواء تسقط كل الأجسام بالتسارع نفسه مهما اختلفت كتلتها.'],
+    ['Two balls of the same size, one made of iron and one of wood, are dropped from the same height at the same time (ignore air resistance). Which one reaches the ground first?','They land at the same time',['The iron ball','The wooden ball','The lighter one always lands first'],'Without air resistance, all objects fall with the same acceleration, whatever their mass.']],
+ [3,['في غرفة واحدة، نلمس مقبضاً معدنياً وباباً خشبياً لهما درجة الحرارة نفسها، فيبدو المعدن أبرد. لماذا؟','لأن المعدن ينقل الحرارة من اليد أسرع من الخشب',['لأن المعدن أبرد فعلاً من الخشب','لأن الخشب ينتج حرارة','لأن المعدن يمتص الضوء'],'درجتا حرارتهما متساويتان، لكن المعدن موصل جيد يسحب الحرارة من اليد بسرعة فنشعر ببرودته.'],
+    ['In the same room, we touch a metal handle and a wooden door that are at the same temperature, and the metal feels colder. Why?','Because metal carries heat away from the hand faster than wood does',['Because the metal really is colder than the wood','Because wood makes its own heat','Because metal absorbs light'],'They are at the same temperature, but metal is a good conductor that quickly draws heat from the hand, so it feels cold.']],
+];
+function gSciQ(lv){ const it=pick(SCIQ.filter(z=>z[0]<=lv&&z[0]>=lv-1)), [q,c,w,why]=EN?it[2]:it[1]; return MC(q,c,w,[why],'txt'); }
+/* ---- mental flexibility ---- */
+function dotPolySVG(n,dots){ const r=32,c=42; const P=[...Array(n)].map((_,i)=>{ const t=(-90+i*360/n)*Math.PI/180; return [c+r*Math.cos(t),c+r*Math.sin(t)]; });
+  return `<svg viewBox="0 0 84 84" width="78" role="img" aria-label="${tx('شكل فيه نقطة','A shape with a dot')}"><polygon points="${P.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="var(--surface)" stroke="var(--accent)" stroke-width="3"/>${dots.map(([v,col])=>{ const [px,py]=P[((v%n)+n)%n]; return `<circle cx="${(c+(px-c)*.66).toFixed(1)}" cy="${(c+(py-c)*.66).toFixed(1)}" r="5.5" fill="${col}"/>`; }).join('')}</svg>`; }
+function gDot(lv){
+  let n,s,v0; const two=lv===3, md=(v,k)=>((v%k)+k)%k;
+  do{ n=lv===1?pick([4,5,6]):pick([5,6,8]); s=lv===1?1:pick([1,2,-1,-2].filter(z=>Math.abs(z)<n/2)); v0=R(0,n-1); }
+  while(two&&[0,1,2,3,4,5].some(i=>md(v0+i*s-(v0+3-i),n)===0));
+  const C1='var(--danger,#c0392b)', C2='var(--accent)';
+  const st=i=>two?[[v0+i*s,C1],[v0+3-i,C2]]:[[v0+i*s,C1]];
+  const fig=i=>dotPolySVG(n,st(i));
+  const ans=fig(4), W=two?[dotPolySVG(n,[[v0+4*s,C1],[v0+3-3,C2]]),dotPolySVG(n,[[v0+5*s,C1],[v0+3-4,C2]]),dotPolySVG(n,[[v0+4*s,C2],[v0+3-4,C1]])]:[fig(5),fig(3),dotPolySVG(n,[[v0+4*s+Math.floor(n/2),C1]])];
+  const dir=s>0?tx('مع اتجاه عقارب الساعة','clockwise'):tx('عكس اتجاه عقارب الساعة','counterclockwise'), m=Math.abs(s);
+  return MC(tx('ما الشكل التالي في السلسلة؟','What is the next shape in the series?')+figs([0,1,2,3].map(i=>[fig(i),''])),ans,W,
+   [tx(`النقطة الحمراء تنتقل ${m===1?'رأساً واحداً':'رأسين'} ${dir} في كل خطوة.`,`The red dot moves ${m===1?'one corner':'two corners'} ${dir} at each step.`),...(two?[tx('والنقطة الثانية تنتقل رأساً واحداً عكس اتجاه عقارب الساعة في كل خطوة، فيجب أن نتابع النقطتين معاً.','The second dot moves one corner counterclockwise at each step, so we must follow both dots together.')]:[]),tx('نطبّق الحركة نفسها على الشكل الأخير لنحصل على الشكل التالي.','Apply the same move to the last shape to get the next one.')],'fig');
+}
+/* renamed words: [items (3), [question, index of the item that answers it], ...] */
+const REN=EN?[
+ [['sky','sea','land'],[['Where do fish swim?',1],['Where do birds fly?',0],['Where do we build houses?',2]]],
+ [['circle','triangle','square'],[['Which shape has three sides?',1],['Which shape has four equal sides?',2],['Which shape has no corners?',0]]],
+ [['pen','eraser','ruler'],[['What do we use to draw a straight line?',2],['What do we use to remove a pencil mark?',1],['What do we write with?',0]]],
+ [['milk','honey','juice'],[['What do bees make?',1],['What do cows give us?',0],['What do we squeeze from oranges?',2]]],
+ [['red','green','yellow'],[['What color is a ripe tomato?',0],['What color is fresh grass?',1],['What color is a banana?',2]]],
+]:[
+ [['السماء','البحر','الأرض'],[['أين تسبح الأسماك؟',1],['أين تطير الطيور؟',0],['أين نبني البيوت؟',2]]],
+ [['الدائرة','المثلث','المربع'],[['ما الشكل الذي له ثلاثة أضلاع؟',1],['ما الشكل الذي له أربعة أضلاع متساوية؟',2],['ما الشكل الذي ليس له زوايا؟',0]]],
+ [['القلم','الممحاة','المسطرة'],[['بماذا نرسم خطاً مستقيماً؟',2],['بماذا نمسح أثر القلم الرصاص؟',1],['بماذا نكتب؟',0]]],
+ [['الحليب','العسل','العصير'],[['ماذا يصنع النحل؟',1],['ماذا تعطينا البقرة؟',0],['ماذا نعصر من البرتقال؟',2]]],
+ [['الأحمر','الأخضر','الأصفر'],[['ما لون الطماطم الناضجة؟',0],['ما لون العشب الطازج؟',1],['ما لون الموزة؟',2]]],
+];
+function gRen(lv){
+  const [it,qs]=pick(REN), [q,t]=pick(qs), sh=pick([1,2]), nm=i=>it[(i+sh)%3];
+  const intro=it.map((w,i)=>tx(`نسمّي «${w}» «${nm(i)}»`,`“${w}” is called “${nm(i)}”`)).join(SEP);
+  return MC(tx(`في لعبة كلمات: ${intro}. على قواعد هذه اللعبة: ${q}`,`In a word game: ${intro}. Using the rules of this game: ${q}`),nm(t),[it[t],nm((t+1)%3),tx('لا يمكن معرفة ذلك','It cannot be known')].filter(o=>o!==nm(t)),
+   [tx(`الإجابة الحقيقية هي «${it[t]}».`,`The real answer is “${it[t]}”.`),tx(`لكننا في اللعبة نسمّي «${it[t]}» «${nm(t)}»، فالإجابة «${nm(t)}».`,`But in the game “${it[t]}” is called “${nm(t)}”, so the answer is “${nm(t)}”.`),tx('المرونة هنا: نفكر بالمعنى الحقيقي أولاً، ثم نستعمل الاسم الجديد.','The flexible thinking here: think of the real meaning first, then use the new name.')],'txt');
+}
+/* ---- verbal: syllogisms and three-word analogies ---- */
+const SYL=EN?[
+ [2,'All the students in Class A are members of the reading club. All members of the reading club have a library card.','All the students in Class A have a library card',['Some students in Class A have no library card','Everyone with a library card is in Class A','No student in Class A has a library card'],'If every A is a club member, and every club member has a card, then every A has a card. The reverse (everyone with a card is in Class A) does not follow.'],
+ [2,'Every bird in this cage is a parrot. Lulu is a bird in this cage.','Lulu is a parrot',['Lulu is not a parrot','Every parrot is in this cage','Lulu might not be a bird'],'Lulu is one of the birds in the cage, and every bird there is a parrot, so Lulu is a parrot.'],
+ [2,'All the boxes on the top shelf are red. All red boxes are light.','All the boxes on the top shelf are light',['All light boxes are on the top shelf','Some boxes on the top shelf are heavy','No red box is on the top shelf'],'Every top-shelf box is red, and every red box is light, so every top-shelf box is light.'],
+ [3,'No player on the blue team is taller than 170 cm. All of Saad’s friends are players on the blue team.','None of Saad’s friends is taller than 170 cm',['Some of Saad’s friends are taller than 170 cm','All the players on the blue team are Saad’s friends','Saad is taller than 170 cm'],'Every friend of Saad is on the blue team, and no one on the blue team is taller than 170 cm, so no friend of Saad is. We know nothing about Saad himself.'],
+ [3,'All the engineers in this company speak English. Some of the employees who speak English also speak French.','We cannot be sure that any engineer speaks French',['All the engineers speak French','Some engineers speak French','No engineer speaks French'],'The French speakers are some of the English speakers, but they might not include any engineers. So none of the other choices is certain.'],
+ [3,'Some of the students in the club are in Grade 9. All Grade 9 students take the science test.','Some of the students in the club take the science test',['All the students in the club take the science test','No student in the club takes the science test','All the students who take the science test are in the club'],'The club students who are in Grade 9 take the test, so at least some club students take it. We know nothing about the others.'],
+]:[
+ [2,'كل طلاب الفصل (أ) أعضاء في نادي القراءة، وكل أعضاء نادي القراءة لديهم بطاقة مكتبة.','كل طلاب الفصل (أ) لديهم بطاقة مكتبة',['بعض طلاب الفصل (أ) ليس لديهم بطاقة مكتبة','كل من لديه بطاقة مكتبة من الفصل (أ)','لا أحد من طلاب الفصل (أ) لديه بطاقة مكتبة'],'كل طالب في (أ) عضو في النادي، وكل عضو لديه بطاقة، إذن كل طالب في (أ) لديه بطاقة. أما العكس (كل من لديه بطاقة من الفصل أ) فلا يلزم.'],
+ [2,'كل الطيور في هذا القفص ببغاوات، ولولو طائر في هذا القفص.','لولو ببغاء',['لولو ليس ببغاء','كل الببغاوات في هذا القفص','قد لا يكون لولو طائراً'],'لولو من طيور القفص، وكل طيور القفص ببغاوات، إذن لولو ببغاء.'],
+ [2,'كل الصناديق على الرف العلوي حمراء، وكل الصناديق الحمراء خفيفة.','كل الصناديق على الرف العلوي خفيفة',['كل الصناديق الخفيفة على الرف العلوي','بعض صناديق الرف العلوي ثقيلة','لا يوجد صندوق أحمر على الرف العلوي'],'كل صندوق على الرف العلوي أحمر، وكل أحمر خفيف، إذن كل صندوق على الرف العلوي خفيف.'],
+ [3,'لا يوجد لاعب في الفريق الأزرق طوله أكثر من 170 سم، وكل أصدقاء سعد لاعبون في الفريق الأزرق.','لا أحد من أصدقاء سعد طوله أكثر من 170 سم',['بعض أصدقاء سعد أطول من 170 سم','كل لاعبي الفريق الأزرق أصدقاء سعد','سعد أطول من 170 سم'],'كل صديق لسعد في الفريق الأزرق، ولا أحد في الفريق أطول من 170 سم، إذن لا أحد من أصدقائه كذلك. ولا نعرف شيئاً عن سعد نفسه.'],
+ [3,'كل المهندسين في هذه الشركة يتحدثون الإنجليزية، وبعض الموظفين الذين يتحدثون الإنجليزية يتحدثون الفرنسية أيضاً.','لا نستطيع التأكد أن أي مهندس يتحدث الفرنسية',['كل المهندسين يتحدثون الفرنسية','بعض المهندسين يتحدثون الفرنسية','لا أحد من المهندسين يتحدث الفرنسية'],'متحدثو الفرنسية هم بعض متحدثي الإنجليزية، وقد لا يكون بينهم أي مهندس؛ لذلك لا يمكن الجزم بأي خيار آخر.'],
+ [3,'بعض طلاب النادي في الصف الثالث المتوسط، وكل طلاب الصف الثالث المتوسط يؤدون اختبار العلوم.','بعض طلاب النادي يؤدون اختبار العلوم',['كل طلاب النادي يؤدون اختبار العلوم','لا أحد من طلاب النادي يؤدي اختبار العلوم','كل من يؤدي اختبار العلوم من طلاب النادي'],'طلاب النادي الذين في الثالث المتوسط يؤدون الاختبار، إذن بعض طلاب النادي يؤدونه على الأقل، ولا نعرف شيئاً عن البقية.'],
+];
+function gSyl(lv){ const e=pick(SYL.filter(z=>z[0]<=lv&&z[0]>=lv-1)); return MC(`${tx('إذا كانت العبارتان التاليتان صحيحتين:','If both of these statements are true:')}<div class="passage">${e[1]}</div>${tx('فأي استنتاج صحيح بالتأكيد؟','which conclusion must be true?')}`,e[2],e[3],[e[4]],'txt'); }
+/* three-word analogies: groups of triples that share one relation */
+const ANA3=EN?[
+ {n:'a food chain: the second eats the first, and the third eats the second',t:[['grass','rabbit','fox'],['plant','grasshopper','frog'],['algae','small fish','shark'],['leaves','caterpillar','sparrow']]},
+ {n:'a material, what is done to it, and what it becomes',t:[['water','freezing','ice'],['wheat','grinding','flour'],['grapes','drying','raisins'],['clay','firing','pottery'],['wood','burning','ash'],['cotton','spinning','thread']]},
+ {n:'a place, a piece of furniture in it, and something that goes on that furniture',t:[['bedroom','bed','pillow'],['library','shelf','book'],['classroom','desk','notebook'],['kitchen','stove','pot']]},
+]:[
+ {n:'سلسلة غذائية: الثاني يأكل الأول، والثالث يأكل الثاني',t:[['عشب','أرنب','ثعلب'],['نبات','جرادة','ضفدع'],['طحالب','سمكة صغيرة','قرش'],['أوراق','يرقة','عصفور']]},
+ {n:'مادة، وما نفعله بها، وما تتحول إليه',t:[['ماء','تجميد','جليد'],['قمح','طحن','دقيق'],['عنب','تجفيف','زبيب'],['طين','حرق في الفرن','فخار'],['خشب','احتراق','رماد'],['قطن','غزل','خيط']]},
+ {n:'مكان، وقطعة أثاث فيه، وشيء يوضع عليها',t:[['غرفة النوم','سرير','وسادة'],['المكتبة','رف','كتاب'],['الفصل','طاولة','دفتر'],['المطبخ','موقد','قِدر']]},
+];
+function gAna3(lv){
+  const G=pick(ANA3), [a,b]=sample(G.t,2), others=ANA3.filter(z=>z!==G).flatMap(z=>z.t.map(t=>t[2]));
+  const wr=shuffle([a[2],b[0],b[1],...sample(others,2),...sample(G.t.filter(t=>t!==a&&t!==b).map(t=>t[0]),1)]).filter(w=>w!==b[2]).slice(0,3);
+  const row=(t,q)=>`<div class="seq" style="direction:${EN?'ltr':'rtl'}">${t.map(v=>`<span style="min-width:auto;padding:0 12px">${v}</span>`).join('')}${q?`<span class="qm">${tx('؟','?')}</span>`:''}</div>`;
+  return MC(`${tx('ما الكلمة التي تكمل الصف الثاني بالعلاقة نفسها التي في الصف الأول؟','Which word completes the second row with the same relationship as the first row?')}${row(a)}${row([b[0],b[1]],true)}`,b[2],wr,
+   [tx(`العلاقة في الصف الأول: ${G.n}.`,`The relationship in the first row: ${G.n}.`),tx(`نطبّقها على الصف الثاني: «${b.join(' ← ')}».`,`Apply it to the second row: “${b.join(' → ')}”.`)]);
+}
+
 /* ================= registry ================= */
 const SECS=EN?{
- math:{t:'Mathematical and spatial reasoning',d:'Number sequences, number grids, reasoning problems, rotating and reflecting shapes, paper folding, and cube nets.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1]]},
- sci:{t:'Scientific and mechanical reasoning',d:'Gears, levers and pulleys, designing experiments, reading tables, scientific classification, and density.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3]]},
- flex:{t:'Mental flexibility',d:'Operations with new rules, swapped signs, secret codes, letter and shape series, and the odd shape out.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2]]},
- lang:{t:'Verbal reasoning and reading comprehension',d:'Word analogies, synonyms and antonyms, the odd word out, completing sentences, and understanding short passages.',ic:'Aa',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1]]},
+ math:{t:'Mathematical and spatial reasoning',d:'Number sequences and grids, balance scales, matchstick patterns, number circles, fractions, charts, counting shapes, rotating and folding shapes, and cube nets.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1],[gPair,1],[gBalSq,1],[gSticks,1],[gWheel,1],[gFrac,1],[gCount,1],[gAvg,2],[gTime,2]]},
+ sci:{t:'Scientific and mechanical reasoning',d:'Gears, levers, pulleys and belts, heat and electric circuits, designing experiments, reading tables, classification, density, and science concepts.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3],[gBelts,1],[gRod,1],[gSciQ,1],[gSciQ,1],[gCircuit,2]]},
+ flex:{t:'Mental flexibility',d:'Operations with new rules, swapped signs, secret codes, renamed words, letter and shape series, moving dots, and the odd shape out.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2],[gDot,1],[gRen,1]]},
+ lang:{t:'Verbal reasoning and reading comprehension',d:'Word analogies (two and three words), synonyms and antonyms, the odd word out, completing sentences, logical conclusions, and short passages.',ic:'Aa',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1],[gAna3,1],[gSyl,2]]},
 }:{
- math:{t:'الاستدلال الرياضي والمكاني',d:'متتابعات عددية، وشبكات أعداد، ومسائل تفكير، وتدوير الأشكال وانعكاسها، وطيّ الورق، وشبكات المكعب.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1]]},
- sci:{t:'الاستدلال العلمي والميكانيكي',d:'التروس والروافع والبكرات، وتصميم التجارب، وقراءة الجداول، والتصنيف العلمي، والكثافة.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3]]},
- flex:{t:'المرونة العقلية',d:'عمليات بقواعد جديدة، وتبديل العلامات، والرموز السرية، وسلاسل الحروف والأشكال، والشكل المختلف.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2]]},
- lang:{t:'الاستدلال اللغوي وفهم المقروء',d:'التناظر اللفظي، والمرادف والضد، والكلمة المختلفة، وإكمال الجمل، وفهم نصوص قصيرة.',ic:'ض',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1]]},
+ math:{t:'الاستدلال الرياضي والمكاني',d:'متتابعات وشبكات أعداد، وموازين، وأنماط أعواد الكبريت، ودوائر الأعداد، والكسور، والرسوم البيانية، وعدّ الأشكال، وتدوير الأشكال وطيّها، وشبكات المكعب.',ic:'∑',g:[[gSeq,1],[gMat,1],[gWord,1],[gRot,1],[gFold,1],[gNet,1],[gPair,1],[gBalSq,1],[gSticks,1],[gWheel,1],[gFrac,1],[gCount,1],[gAvg,2],[gTime,2]]},
+ sci:{t:'الاستدلال العلمي والميكانيكي',d:'التروس والروافع والبكرات والسيور، والحرارة والدوائر الكهربائية، وتصميم التجارب، وقراءة الجداول، والتصنيف، والكثافة، ومفاهيم علمية.',ic:'⚙',g:[[gGears,1],[gLever,1],[gExp,1],[gData,1],[gClass,1],[gPulley,2],[gDens,3],[gBelts,1],[gRod,1],[gSciQ,1],[gSciQ,1],[gCircuit,2]]},
+ flex:{t:'المرونة العقلية',d:'عمليات بقواعد جديدة، وتبديل العلامات، والرموز السرية، والكلمات بأسماء جديدة، وسلاسل الحروف والأشكال، والنقاط المتحركة، والشكل المختلف.',ic:'✶',g:[[gOp,1],[gCode,1],[gLet,1],[gArrow,1],[gOdd,1],[gSwap,2],[gDot,1],[gRen,1]]},
+ lang:{t:'الاستدلال اللغوي وفهم المقروء',d:'التناظر اللفظي (بين كلمتين وثلاث كلمات)، والمرادف والضد، والكلمة المختلفة، وإكمال الجمل، والاستنتاج المنطقي، وفهم نصوص قصيرة.',ic:'ض',g:[[gAna,1],[gSA,1],[gOddW,1],[gCmp,1],[gRead,1],[gRead,1],[gAna3,1],[gSyl,2]]},
 };
 const SK=Object.keys(SECS);
 const LV=EN?{1:{t:'Level 1',g:'Grades 3, 4 and 5 (primary)'},2:{t:'Level 2',g:'Grade 6 (primary) and 1st and 2nd intermediate'},3:{t:'Level 3',g:'3rd intermediate and 1st secondary'}}
